@@ -99,7 +99,7 @@ function LoginContent() {
 
 export default function LoginPage() {
     return (
-        <div className="min-h-screen bg-[#0a0b0f] flex items-center justify-center p-8 relative overflow-hidden text-white">
+        <div className="min-h-screen bg-[#0a0b0f] flex items-center justify-center p-6 md:p-8 relative overflow-hidden text-white text-center">
             {/* Ambient Background */}
             <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-accent-pink/5 blur-[150px] rounded-full pointer-events-none" />
             <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-accent-red/5 blur-[150px] rounded-full pointer-events-none" />

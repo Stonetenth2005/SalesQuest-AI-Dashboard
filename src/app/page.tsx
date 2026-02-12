@@ -39,30 +39,33 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8 min-h-screen bg-[#0a0b0f] text-white">
       <Navbar onVendorDealClick={() => setIsVendorModalOpen(true)} />
 
       <main className="max-w-7xl mx-auto">
-        <header className="mb-10 mt-4">
-          <h1 className="text-4xl font-light">
-            Hello, <span className="font-bold text-accent-pink">{teamName || 'Leader'}</span>
+        <header className="mb-8 md:mb-12 mt-6 md:mt-8 px-2 md:px-0">
+          <h1 className="text-3xl md:text-5xl font-black tracking-tight uppercase">
+            Hello, <span className="text-accent-pink italic">{teamName || 'Leader'}</span>
           </h1>
+          <p className="text-[10px] md:text-xs font-black uppercase tracking-[0.3em] text-slate-500 mt-2">
+            Operational status: <span className="text-emerald-500">Active Protocol</span>
+          </p>
         </header>
 
-        <div className="grid grid-cols-12 gap-6 items-stretch">
-          <div className="col-span-8 flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-stretch px-2 md:px-0">
+          <div className="col-span-1 lg:col-span-8 flex flex-col gap-6 md:gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-stretch">
               <SalesStatus />
               <ViewSalesStatus />
             </div>
 
-            <div className="grid grid-cols-2 gap-6 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-stretch">
               <CurrentProfit />
               <ActionCards />
             </div>
           </div>
 
-          <div className="col-span-4">
+          <div className="col-span-1 lg:col-span-4">
             <Leaderboard />
           </div>
         </div>

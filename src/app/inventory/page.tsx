@@ -59,7 +59,7 @@ export default function InventoryPage() {
     }, [leaderId]);
 
     return (
-        <div className="p-8">
+        <div className="p-4 md:p-8">
             <Navbar />
 
             <main className="max-w-7xl mx-auto">
@@ -72,8 +72,8 @@ export default function InventoryPage() {
                             <div className="w-10 h-[2px] bg-accent-pink shadow-[0_0_10px_rgba(255,0,127,0.5)]" />
                             <span className="text-[12px] font-black uppercase tracking-[0.4em] text-accent-pink/90">Personal Manifest</span>
                         </div>
-                        <h1 className="text-5xl font-black tracking-tighter uppercase leading-none text-white">Stock Control</h1>
-                        <p className="text-slate-500 mt-4 font-medium max-w-md italic">
+                        <h1 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-tight text-white">Stock Control</h1>
+                        <p className="text-slate-500 mt-4 font-medium max-w-md italic text-sm md:text-base">
                             Live tracking of your committed assets. Monitor depletion rates and manage your remaining inventory.
                         </p>
                     </motion.div>
@@ -89,48 +89,48 @@ export default function InventoryPage() {
                         <motion.div
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="col-span-12 lg:col-span-8 bg-white/[0.02] border border-white/10 rounded-[48px] p-10 relative overflow-hidden"
+                            className="col-span-1 lg:col-span-8 bg-white/[0.02] border border-white/10 rounded-[32px] md:rounded-[48px] p-6 md:p-10 relative overflow-hidden"
                         >
                             <div className="absolute top-0 right-0 w-96 h-96 bg-accent-pink/5 blur-[100px] rounded-full pointer-events-none" />
 
-                            <div className="flex justify-between items-start mb-12 relative z-10">
+                            <div className="flex flex-col sm:flex-row justify-between items-start mb-12 relative z-10 gap-6">
                                 <div className="flex items-center gap-4">
-                                    <div className="w-16 h-16 rounded-2xl bg-[#1a1b23] border border-white/10 flex items-center justify-center">
-                                        <Database className="w-8 h-8 text-slate-400" />
+                                    <div className="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-[#1a1b23] border border-white/10 flex items-center justify-center shrink-0">
+                                        <Database className="w-6 h-6 md:w-8 md:h-8 text-slate-400" />
                                     </div>
                                     <div>
-                                        <h2 className="text-2xl font-black text-white uppercase tracking-tight">Active Repository</h2>
-                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mt-1">Node ID: {myInventory.id}</p>
+                                        <h2 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight">Active Repository</h2>
+                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Node ID: {myInventory.id}</p>
                                     </div>
                                 </div>
-                                <div className={`px-4 py-2 rounded-xl border flex items-center gap-2 ${myInventory.totalRemaining > 10 ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-500" :
+                                <div className={`px-4 py-2 rounded-xl border flex items-center gap-2 self-start sm:self-auto ${myInventory.totalRemaining > 10 ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-500" :
                                     myInventory.totalRemaining > 0 ? "bg-amber-500/10 border-amber-500/20 text-amber-500" :
                                         "bg-red-500/10 border-red-500/20 text-red-500"
                                     }`}>
                                     <div className={`w-2 h-2 rounded-full animate-pulse ${myInventory.totalRemaining > 10 ? "bg-emerald-500" :
                                         myInventory.totalRemaining > 0 ? "bg-amber-500" : "bg-red-500"
                                         }`} />
-                                    <span className="text-[10px] font-black uppercase tracking-widest">
+                                    <span className="text-[9px] font-black uppercase tracking-widest">
                                         {myInventory.totalRemaining > 10 ? "Stock Healthy" :
                                             myInventory.totalRemaining > 0 ? "Low Stock Warning" : "Depleted"}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6 relative z-10">
                                 {myInventory.inventory.map((item: any, idx: number) => (
-                                    <div key={idx} className="p-6 rounded-[32px] bg-white/5 border border-white/5 hover:bg-white/[0.08] transition-all group">
+                                    <div key={idx} className="p-6 rounded-[28px] md:rounded-[32px] bg-white/5 border border-white/5 hover:bg-white/[0.08] transition-all group">
                                         <div className="flex justify-between items-start mb-8">
-                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${item.bg} ${item.color}`}>
-                                                <item.icon size={24} />
+                                            <div className={`w-10 h-10 md:w-12 md:h-12 rounded-2xl flex items-center justify-center ${item.bg} ${item.color}`}>
+                                                <item.icon size={20} className="md:w-6 md:h-6" />
                                             </div>
-                                            <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">{item.category}</span>
+                                            <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest truncate max-w-[100px]">{item.category}</span>
                                         </div>
                                         <div>
-                                            <div className="text-4xl font-black text-white mb-1 group-hover:scale-105 transition-transform origin-left">
+                                            <div className="text-3xl md:text-4xl font-black text-white mb-1 group-hover:scale-105 transition-transform origin-left">
                                                 {item.left}
                                             </div>
-                                            <span className="text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
+                                            <span className="text-[10px] md:text-xs font-bold text-slate-500 uppercase flex items-center gap-2">
                                                 Remaining Units
                                             </span>
                                         </div>
@@ -146,47 +146,37 @@ export default function InventoryPage() {
                             transition={{ delay: 0.1 }}
                             className="col-span-12 lg:col-span-4 flex flex-col gap-6"
                         >
-                            <div className="bg-[#0d0e12] border border-white/10 rounded-[40px] p-8 flex-1">
+                            <div className="bg-[#0d0e12] border border-white/10 rounded-[32px] md:rounded-[40px] p-6 md:p-8 flex-1">
                                 <h3 className="text-lg font-black text-white uppercase tracking-tight mb-6">Inventory Protocols</h3>
                                 <div className="space-y-6">
-                                    <div className="flex items-start gap-4">
-                                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center shrink-0 mt-1">
-                                            <span className="text-xs font-black text-white">01</span>
+                                    {[
+                                        { id: "01", text: "Inventory is deducted automatically upon approved sales submission. Pending submissions do not reduce stock until verified." },
+                                        { id: "02", text: "Overselling refers to selling more than your allocated stock. This may result in penalties or reversed transactions." },
+                                        { id: "03", text: "Critical nodes have strict depletion limits. Ensure balanced sales across all asset categories for optimal metrics." }
+                                    ].map((protocol) => (
+                                        <div key={protocol.id} className="flex items-start gap-4">
+                                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 mt-0.5 border border-white/10">
+                                                <span className="text-[10px] font-black text-white">{protocol.id}</span>
+                                            </div>
+                                            <p className="text-[11px] md:text-xs font-medium text-slate-400 leading-relaxed">
+                                                {protocol.text}
+                                            </p>
                                         </div>
-                                        <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                                            Inventory is deducted automatically upon approved sales submission. Pending submissions do not reduce stock until verified.
-                                        </p>
-                                    </div>
-                                    <div className="flex items-start gap-4">
-                                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center shrink-0 mt-1">
-                                            <span className="text-xs font-black text-white">02</span>
-                                        </div>
-                                        <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                                            Overselling refers to selling more than your allocated stock. This may result in penalties or reversed transactions.
-                                        </p>
-                                    </div>
-                                    <div className="flex items-start gap-4">
-                                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center shrink-0 mt-1">
-                                            <span className="text-xs font-black text-white">03</span>
-                                        </div>
-                                        <p className="text-xs font-medium text-slate-400 leading-relaxed">
-                                            Critical nodes (System Node) have strict depletion limits. Ensure balanced sales across all asset categories.
-                                        </p>
-                                    </div>
+                                    ))}
                                 </div>
                             </div>
 
-                            <div className="bg-accent-pink/10 border border-accent-pink/20 rounded-[32px] p-6 flex items-center justify-between">
+                            <div className="bg-accent-pink/5 border border-accent-pink/20 rounded-[28px] p-5 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <Info className="text-accent-pink" size={20} />
-                                    <span className="text-xs font-bold text-accent-pink uppercase tracking-wide">Sync Status</span>
+                                    <Info className="text-accent-pink" size={18} />
+                                    <span className="text-[10px] font-bold text-accent-pink uppercase tracking-wide">Sync Status</span>
                                 </div>
-                                <span className="text-[10px] font-black text-white bg-accent-pink px-2 py-1 rounded-md">LIVE</span>
+                                <span className="text-[9px] font-black text-white bg-accent-pink px-2.5 py-1 rounded-lg shadow-[0_0_15px_rgba(255,0,127,0.3)]">LIVE</span>
                             </div>
                         </motion.div>
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center h-64 border border-dashed border-white/10 rounded-[40px] bg-white/[0.01]">
+                    <div className="flex flex-col items-center justify-center h-64 border border-dashed border-white/10 rounded-[40px] bg-white/[0.01] p-6 text-center">
                         <Zap className="w-10 h-10 text-slate-600 mb-4" />
                         <h3 className="text-lg font-bold text-slate-500 uppercase tracking-widest">No Inventory Found</h3>
                         <p className="text-slate-600 text-sm mt-2">Initialize your vendor deal to populate this view.</p>
@@ -194,5 +184,6 @@ export default function InventoryPage() {
                 )}
             </main>
         </div>
+
     );
 }
