@@ -22,13 +22,13 @@ export function AdminNavbar() {
     ];
 
     return (
-        <nav className="flex items-center justify-between px-6 py-2 bg-white/5 backdrop-blur-md rounded-full border border-white/10 mb-8 mx-auto max-w-7xl relative z-50">
-            <Link href="/admin" className="flex items-center gap-2 font-bold text-xl text-accent-red">
-                <ShieldCheck className="w-6 h-6 fill-current" />
-                <span className="tracking-tighter">AdminPortal</span>
+        <nav className="flex items-center justify-between px-4 md:px-6 py-2 bg-white/5 backdrop-blur-md rounded-full border border-white/10 mb-8 mx-auto max-w-7xl relative z-50">
+            <Link href="/admin" className="flex items-center gap-2 font-bold text-lg md:text-xl text-accent-red shrink-0">
+                <ShieldCheck className="w-5 h-5 md:w-6 md:h-6 fill-current" />
+                <span className="tracking-tighter hidden sm:block">AdminPortal</span>
             </Link>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 md:gap-2 overflow-x-auto no-scrollbar scroll-smooth px-2">
                 {links.map((link) => {
                     const isActive = pathname === link.href;
                     const Icon = link.icon;
@@ -36,29 +36,29 @@ export function AdminNavbar() {
                         <Link
                             key={link.name}
                             href={link.href}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${isActive
-                                    ? "bg-accent-red text-white shadow-[0_0_15px_rgba(255,65,65,0.3)]"
-                                    : "text-slate-400 hover:text-white hover:bg-white/5"
+                            className={`flex items-center gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full text-[10px] md:text-xs font-black uppercase tracking-widest transition-all whitespace-nowrap active:scale-95 ${isActive
+                                ? "bg-accent-red text-white shadow-[0_0_15px_rgba(255,65,65,0.3)]"
+                                : "text-slate-400 hover:text-white hover:bg-white/5"
                                 }`}
                         >
-                            <Icon size={14} className={isActive ? "animate-pulse" : ""} />
-                            {link.name}
+                            <Icon size={12} className={`md:w-[14px] md:h-[14px] ${isActive ? "animate-pulse" : ""}`} />
+                            <span className={link.name === "Overview" ? "" : "hidden lg:block"}>{link.name}</span>
                         </Link>
                     );
                 })}
             </div>
 
-            <div className="flex items-center gap-4 relative">
-                <div className="flex flex-col items-end mr-2">
-                    <span className="text-[10px] font-black text-white uppercase tracking-widest">Admin Node</span>
-                    <span className="text-[8px] font-bold text-accent-red uppercase tracking-tighter">Level 4 Clearance</span>
+            <div className="flex items-center gap-3 md:gap-4 relative shrink-0">
+                <div className="hidden sm:flex flex-col items-end mr-1 md:mr-2">
+                    <span className="text-[9px] md:text-[10px] font-black text-white uppercase tracking-widest leading-none">Admin Node</span>
+                    <span className="text-[7px] md:text-[8px] font-bold text-accent-red uppercase tracking-tighter mt-0.5">Level 4 Clearance</span>
                 </div>
                 <motion.div
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    className="w-10 h-10 rounded-full border-2 border-accent-red overflow-hidden cursor-pointer shadow-[0_0_15px_rgba(255,65,65,0.2)] hover:shadow-[0_0_20px_rgba(255,65,65,0.4)] transition-all"
+                    className="w-9 h-9 md:w-10 md:h-10 rounded-full border-2 border-accent-red overflow-hidden cursor-pointer shadow-[0_0_15px_rgba(255,65,65,0.2)] hover:shadow-[0_0_20px_rgba(255,65,65,0.4)] transition-all"
                 >
-                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" alt="Admin Avatar" />
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Admin" alt="Admin Avatar" className="w-full h-full object-cover" />
                 </motion.div>
 
                 <AnimatePresence>
