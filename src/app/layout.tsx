@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 
 import { DealProvider } from "@/context/DealContext";
 import { HeartBackground } from "@/components/HeartBackground";
+import { BlockedOverlay } from "@/components/BlockedOverlay";
+import { WarningPopup } from "@/components/WarningPopup";
 
 export default function RootLayout({
   children,
@@ -31,6 +33,8 @@ export default function RootLayout({
 
         <DealProvider>
           <div className="relative z-10">
+            <BlockedOverlay />
+            <WarningPopup />
             {children}
           </div>
         </DealProvider>

@@ -9,7 +9,8 @@ import {
     History,
     LogOut,
     ShieldCheck,
-    ChevronRight
+    ChevronRight,
+    Radio
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +24,7 @@ const links = [
     { name: "Inventory", href: "/admin/inventory", icon: Package },
     { name: "Leaderboard", href: "/admin/leaderboard", icon: Trophy },
     { name: "Teams", href: "/admin/teams", icon: Users },
+    { name: "Comms", href: "/admin/comms", icon: Radio },
     { name: "Audit Log", href: "/admin/audit-log", icon: History },
 ];
 

@@ -12,7 +12,14 @@ export async function GET(request: Request) {
 
         const { data, error } = await supabaseAdmin
             .from('deals')
-            .select('*')
+            .select(`
+                *,
+                products:deal_products (
+                    product_name,
+                    quantity,
+                    cost
+                )
+            `)
             .eq('leader_id', leader_id)
             .single();
 

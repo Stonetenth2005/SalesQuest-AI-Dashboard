@@ -1,18 +1,34 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
-        const { data, error } = await supabaseAdmin
+        const { searchParams } = new URL(request.url);
+        const limit = searchParams.get('limit');
+
+        let query = supabaseAdmin
             .from('leaderboard')
-            .select('*');
+            .select('*')
+            .order('profit', { ascending: false });
+
+        if (limit) {
+            query = query.limit(parseInt(limit));
+        }
+
+        const { data, error } = await query;
 
         if (error) {
+            console.error("Leaderboard API Error:", error);
             return NextResponse.json({ error: error.message }, { status: 500 });
         }
 
         return NextResponse.json(data);
-    } catch (err) {
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    } catch (err: any) {
+        console.error("Leaderboard API Catch:", err);
+        return NextResponse.json({
+            error: err.message || 'Internal Server Error',
+            details: err.name,
+            stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+        }, { status: 500 });
     }
 }

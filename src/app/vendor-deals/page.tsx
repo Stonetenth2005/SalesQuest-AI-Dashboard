@@ -3,7 +3,7 @@
 import { Navbar } from "@/components/Navbar";
 import { VendorDealModal } from "@/components/VendorDealModal";
 import { useState } from "react";
-import { PlusCircle, History, Package, CheckCircle2, ShieldCheck, FileText, Fingerprint, Receipt } from "lucide-react";
+import { PlusCircle, ShieldCheck, FileText, Fingerprint, Receipt, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useDeal } from "@/context/DealContext";
 
@@ -116,7 +116,7 @@ export default function VendorDealsPage() {
                                                                     0{idx + 1}
                                                                 </div>
                                                                 <div className="flex flex-col">
-                                                                    <span className="text-sm font-bold text-slate-200">System Asset {row.cost > 100000 ? 'Elite' : 'Prime'}</span>
+                                                                    <span className="text-sm font-bold text-slate-200">{row.name || `System Asset ${row.cost > 100000 ? 'Elite' : 'Prime'}`}</span>
                                                                     <span className="text-[10px] text-slate-500 uppercase font-black tracking-tighter">Line Ref: {dealData.id}-0{idx + 1}</span>
                                                                 </div>
                                                             </div>
@@ -190,7 +190,7 @@ export default function VendorDealsPage() {
                                                         {dealData.rows.map((row, idx) => row.qty > 0 && (
                                                             <div key={idx} className="flex justify-between items-start group/item">
                                                                 <div className="flex flex-col">
-                                                                    <span className="text-[11px] font-black text-white uppercase tracking-tight">System Node 0{idx + 1}</span>
+                                                                    <span className="text-[11px] font-black text-white uppercase tracking-tight">{row.name || `System Node 0${idx + 1}`}</span>
                                                                     <span className="text-[10px] font-medium text-slate-500 mt-1">{row.qty} Units × ₹{row.cost.toLocaleString('en-IN')}</span>
                                                                 </div>
                                                                 <span className="text-sm font-black text-slate-200">₹{(row.qty * row.cost).toLocaleString('en-IN')}</span>

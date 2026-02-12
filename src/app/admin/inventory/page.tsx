@@ -17,7 +17,7 @@ import {
     ChevronDown,
     ShieldAlert
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 
 export default function InventoryMonitorPage() {
     const [searchTerm, setSearchTerm] = useState("");
@@ -46,10 +46,31 @@ export default function InventoryMonitorPage() {
         fetchInventory();
     }, []);
 
+    // Group team inventory by team
+    const groupedTeams = useMemo(() => {
+        const groups: Record<string, any> = {};
+        teamInventory.forEach(item => {
+            if (!groups[item.leader_id]) {
+                groups[item.leader_id] = {
+                    leader_id: item.leader_id,
+                    team_name: item.team_name,
+                    products: []
+                };
+            }
+            groups[item.leader_id].products.push({
+                name: item.product_name,
+                remaining: item.remaining_quantity,
+                original: item.original_quantity
+            });
+        });
+        return Object.values(groups);
+    }, [teamInventory]);
+
     // Calculate Global Metrics
     const totalCapacity = globalInventory.reduce((acc, item) => acc + (item.committed || 0), 0);
     const totalSold = globalInventory.reduce((acc, item) => acc + (item.sold || 0), 0);
-    const burnRate = totalCapacity > 0 ? Math.round((totalSold / totalCapacity) * 100) : 0;
+    const totalPending = globalInventory.reduce((acc, item) => acc + (item.pending || 0), 0);
+    const burnRate = totalCapacity > 0 ? Math.round(((totalSold + totalPending) / totalCapacity) * 100) : 0;
     const oversellCount = globalInventory.filter(item => (item.committed - (item.sold + item.pending)) < 0).length;
 
     const filteredGlobal = globalInventory.filter(item =>
@@ -57,7 +78,7 @@ export default function InventoryMonitorPage() {
         item.category?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const filteredTeams = teamInventory.filter(team =>
+    const filteredTeams = groupedTeams.filter((team: any) =>
         team.team_name?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
@@ -77,7 +98,6 @@ export default function InventoryMonitorPage() {
                 </motion.div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
-                    {/* View Toggle */}
                     <div className="bg-white/5 border border-white/10 rounded-2xl p-1 flex gap-1 w-full sm:w-auto">
                         <button
                             onClick={() => setActiveTab('global')}
@@ -112,7 +132,6 @@ export default function InventoryMonitorPage() {
                 </div>
             </header>
 
-            {/* High-Impact Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
@@ -242,60 +261,59 @@ export default function InventoryMonitorPage() {
                         exit={{ opacity: 0, y: -20 }}
                         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
                     >
-                        {filteredTeams.map((team, idx) => (
-                            <motion.div
-                                key={team.leader_id}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ delay: idx * 0.05 }}
-                                className="glass p-8 rounded-[40px] border border-white/5 relative overflow-hidden group hover:border-accent-red/30 transition-all duration-500 bg-[#0a0b0f]/60 backdrop-blur-xl"
-                            >
-                                <div className="flex justify-between items-start mb-8">
-                                    <div className="flex items-center gap-4">
-                                        <div className="w-12 h-12 rounded-2xl border border-white/10 bg-white/5 overflow-hidden group-hover:scale-110 transition-transform">
-                                            <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${team.team_name}`} alt={team.team_name} />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-base font-black text-white tracking-tight uppercase truncate max-w-[150px]">{team.team_name}</h4>
-                                            <span className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">Node ID: {team.leader_id.slice(0, 8)}</span>
+                        {filteredTeams.map((team: any, idx) => {
+                            const hasCollision = team.products.some((p: any) => p.remaining < 0);
+
+                            return (
+                                <motion.div
+                                    key={team.leader_id}
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    transition={{ delay: idx * 0.05 }}
+                                    className={`glass p-8 rounded-[40px] border relative overflow-hidden group transition-all duration-500 bg-[#0a0b0f]/60 backdrop-blur-xl ${hasCollision ? 'border-red-500/30 shadow-[0_20px_40px_rgba(239,68,68,0.1)]' : 'border-white/5 hover:border-accent-red/30'}`}
+                                >
+                                    <div className="flex justify-between items-start mb-8">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-12 h-12 rounded-2xl border border-white/10 bg-white/5 overflow-hidden group-hover:scale-110 transition-transform">
+                                                <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${team.team_name}`} alt={team.team_name} />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-base font-black text-white tracking-tight uppercase truncate max-w-[150px]">{team.team_name}</h4>
+                                                <span className="text-[9px] font-bold text-slate-600 uppercase tracking-widest">Node ID: {team.leader_id.slice(0, 8)}</span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="space-y-4">
-                                    {[
-                                        { label: 'Asset Prime', val: team.p1_remaining, color: 'text-blue-500' },
-                                        { label: 'Asset Elite', val: team.p2_remaining, color: 'text-purple-500' },
-                                        { label: 'System Node', val: team.p3_remaining, color: 'text-emerald-500' }
-                                    ].map((prod, i) => (
-                                        <div key={i} className="flex justify-between items-center py-3 border-b border-white/5 last:border-0">
-                                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">{prod.label}</span>
-                                            <span className={`text-xl font-black italic tracking-tighter ${prod.val < 0 ? 'text-red-500' : 'text-white'}`}>
-                                                {prod.val}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
+                                    <div className="space-y-4 max-h-[250px] overflow-y-auto pr-2 custom-scrollbar">
+                                        {team.products.map((prod: any, i: number) => (
+                                            <div key={i} className="flex justify-between items-center py-3 border-b border-white/5 last:border-0">
+                                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest truncate max-w-[120px]">{prod.name}</span>
+                                                <span className={`text-xl font-black italic tracking-tighter ${prod.remaining < 0 ? 'text-red-500' : 'text-white'}`}>
+                                                    {prod.remaining}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
 
-                                <div className="mt-8 flex items-center justify-between">
-                                    {(team.p1_remaining < 0 || team.p2_remaining < 0 || team.p3_remaining < 0) ? (
-                                        <div className="flex items-center gap-1.5 text-accent-red px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-tighter animate-pulse">
-                                            <ShieldAlert size={10} /> Collided
-                                        </div>
-                                    ) : (
-                                        <div className="flex items-center gap-1.5 text-emerald-500 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[9px] font-black uppercase tracking-tighter">
-                                            <Zap size={10} /> Stable
-                                        </div>
-                                    )}
-                                    <span className="text-[9px] font-bold text-slate-600 uppercase">Strategic Surplus Mapping</span>
-                                </div>
-                            </motion.div>
-                        ))}
+                                    <div className="mt-8 flex items-center justify-between">
+                                        {hasCollision ? (
+                                            <div className="flex items-center gap-1.5 text-accent-red px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-tighter animate-pulse">
+                                                <ShieldAlert size={10} /> Collided
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center gap-1.5 text-emerald-500 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[9px] font-black uppercase tracking-tighter">
+                                                <Zap size={10} /> Stable
+                                            </div>
+                                        )}
+                                        <span className="text-[9px] font-bold text-slate-600 uppercase">Strategic Surplus Mapping</span>
+                                    </div>
+                                </motion.div>
+                            );
+                        })}
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* Global Warning Advisory */}
             <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -314,9 +332,7 @@ export default function InventoryMonitorPage() {
                 </div>
             </motion.div>
 
-            {/* Background Accent */}
             <div className="fixed bottom-0 right-0 w-[500px] h-[500px] bg-accent-red/5 blur-[150px] rounded-full pointer-events-none -z-10" />
         </div>
     );
 }
-

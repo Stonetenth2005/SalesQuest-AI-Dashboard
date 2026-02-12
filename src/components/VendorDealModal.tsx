@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Save, IndianRupee, User, Package, MessageSquare, CheckCircle2, ChevronRight, AlertCircle } from "lucide-react";
+import { X, Save, IndianRupee, User, Package, MessageSquare, CheckCircle2, ChevronRight, AlertCircle, PlusCircle } from "lucide-react";
 import { useState } from "react";
 import { useDeal } from "@/context/DealContext";
 
@@ -14,15 +14,23 @@ export function VendorDealModal({ isOpen, onClose }: VendorDealModalProps) {
     const { createDeal } = useDeal();
     const [step, setStep] = useState<'editing' | 'confirming' | 'celebrating'>('editing');
     const [rows, setRows] = useState([
-        { qty: 0, cost: 0 },
-        { qty: 0, cost: 0 },
-        { qty: 0, cost: 0 },
+        { name: "", qty: 0, cost: 0 },
     ]);
     const [notes, setNotes] = useState("");
 
     const totalCommittedCost = rows.reduce((sum, row) => sum + (row.qty * row.cost), 0);
 
-    const updateRow = (index: number, field: 'qty' | 'cost', value: number) => {
+    const addRow = () => {
+        setRows([...rows, { name: "", qty: 0, cost: 0 }]);
+    };
+
+    const removeRow = (index: number) => {
+        if (rows.length > 1) {
+            setRows(rows.filter((_, i) => i !== index));
+        }
+    };
+
+    const updateRow = (index: number, field: 'name' | 'qty' | 'cost', value: string | number) => {
         const newRows = [...rows];
         newRows[index] = { ...newRows[index], [field]: value };
         setRows(newRows);
@@ -32,6 +40,9 @@ export function VendorDealModal({ isOpen, onClose }: VendorDealModalProps) {
         e.preventDefault();
         setStep('confirming');
     };
+
+    // ... existing handleConfirm ...
+
 
     const handleConfirm = async () => {
         // One-time deal recording
@@ -105,47 +116,78 @@ export function VendorDealModal({ isOpen, onClose }: VendorDealModalProps) {
                                         <div className="space-y-3">
                                             {/* Column Labels */}
                                             <div className="grid grid-cols-12 gap-2 px-1 text-[9px] font-black uppercase tracking-widest text-slate-600">
-                                                <div className="col-span-4">Item</div>
-                                                <div className="col-span-3">Qty</div>
-                                                <div className="col-span-5 text-right pr-2">Negotiated Cost</div>
+                                                <div className="col-span-5">Product Name</div>
+                                                <div className="col-span-2">Qty</div>
+                                                <div className="col-span-4 text-right pr-2">Unit Cost</div>
+                                                <div className="col-span-1"></div>
                                             </div>
 
                                             {/* Compact Line Items */}
                                             <div className="space-y-2">
-                                                {[0, 1, 2].map((i) => (
+                                                {rows.map((row, i) => (
                                                     <motion.div
                                                         key={i}
+                                                        layout
+                                                        initial={{ opacity: 0, y: -10 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        exit={{ opacity: 0, scale: 0.9 }}
                                                         className="relative grid grid-cols-12 gap-2 items-center p-2 rounded-2xl bg-white/[0.02] border border-white/5 group focus-within:bg-white/[0.05] focus-within:border-accent-pink/20 transition-all"
                                                     >
-                                                        <div className="col-span-4 flex items-center gap-2 pl-1">
-                                                            <div className="w-5 h-5 rounded-md bg-accent-pink/10 flex items-center justify-center">
+                                                        <div className="col-span-5 flex items-center gap-2 pl-1">
+                                                            <div className="w-5 h-5 rounded-md bg-accent-pink/10 flex items-center justify-center shrink-0">
                                                                 <Package className="w-2.5 h-2.5 text-accent-pink" />
                                                             </div>
-                                                            <span className="text-[10px] font-bold text-slate-400">0{i + 1}</span>
+                                                            <input
+                                                                type="text"
+                                                                value={row.name}
+                                                                onChange={(e) => updateRow(i, 'name', e.target.value)}
+                                                                placeholder="Product Name"
+                                                                className="w-full bg-transparent border-none text-[11px] text-white font-medium outline-none placeholder:text-slate-600"
+                                                            />
                                                         </div>
 
-                                                        <div className="col-span-3">
+                                                        <div className="col-span-2">
                                                             <input
                                                                 type="number"
-                                                                value={rows[i].qty || ""}
+                                                                value={row.qty || ""}
                                                                 onChange={(e) => updateRow(i, 'qty', parseFloat(e.target.value) || 0)}
-                                                                placeholder="Qty"
+                                                                placeholder="0"
                                                                 className="w-full bg-white/5 border border-white/10 rounded-lg py-1.5 px-2 text-[11px] text-white outline-none focus:border-accent-pink/50 transition-all text-center no-spinner"
                                                             />
                                                         </div>
 
-                                                        <div className="col-span-5 relative group/input">
+                                                        <div className="col-span-4 relative group/input">
                                                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-[9px] font-bold">₹</span>
                                                             <input
                                                                 type="number"
-                                                                value={rows[i].cost || ""}
+                                                                value={row.cost || ""}
                                                                 onChange={(e) => updateRow(i, 'cost', parseFloat(e.target.value) || 0)}
-                                                                placeholder="Price"
+                                                                placeholder="0"
                                                                 className="w-full bg-white/5 border border-white/10 rounded-lg py-1.5 pl-5 pr-2 text-[11px] text-white font-bold outline-none focus:border-accent-pink/50 transition-all text-right no-spinner"
                                                             />
                                                         </div>
+
+                                                        <div className="col-span-1 flex justify-end">
+                                                            {rows.length > 1 && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeRow(i)}
+                                                                    className="p-1.5 rounded-lg hover:bg-red-500/10 text-slate-600 hover:text-red-500 transition-colors"
+                                                                >
+                                                                    <X className="w-3 h-3" />
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </motion.div>
                                                 ))}
+                                                <button
+                                                    type="button"
+                                                    onClick={addRow}
+                                                    className="w-full py-2 rounded-xl border border-dashed border-white/10 text-[10px] font-bold text-slate-500 uppercase tracking-widest hover:bg-white/[0.02] hover:text-accent-pink transition-colors flex items-center justify-center gap-2"
+                                                >
+                                                    <PlusCircle className="w-3 h-3" />
+                                                    Add Line Item
+                                                </button>
                                             </div>
 
                                             {/* Notes Area */}
@@ -232,7 +274,7 @@ export function VendorDealModal({ isOpen, onClose }: VendorDealModalProps) {
                                                         {rows.map((row, i) => row.qty > 0 && (
                                                             <div key={i} className="flex justify-between items-end group/item">
                                                                 <div className="flex flex-col">
-                                                                    <span className="text-[10px] font-black text-slate-600 uppercase tracking-tighter mb-1">Item 0{i + 1}</span>
+                                                                    <span className="text-[10px] font-black text-slate-600 uppercase tracking-tighter mb-1">{row.name || `Item 0${i + 1}`}</span>
                                                                     <span className="text-base font-bold text-white/90">{row.qty} Units <span className="text-slate-500 font-medium whitespace-nowrap">@ ₹{row.cost.toLocaleString('en-IN')}</span></span>
                                                                 </div>
                                                                 <span className="text-base font-black text-white tracking-tight">₹{(row.qty * row.cost).toLocaleString('en-IN')}</span>

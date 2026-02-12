@@ -37,7 +37,7 @@ export async function POST(request: Request) {
         // 2. Insert Submission Items
         const itemsToInsert = items.map((item: any) => ({
             submission_id: submission.id,
-            product_type: item.type,
+            product_name: item.product_name,
             quantity: item.qty,
             selling_price: item.price
         }));

@@ -18,13 +18,20 @@ export default function LeaderboardPage() {
         try {
             // 1. Check Visibility
             const settingsRes = await fetch('/api/settings?key=leaderboard_visible');
-            const settings = await settingsRes.json();
-            const val = settings?.[0]?.value;
+            const settings = await settingsRes.json().catch(() => null);
+
+            if (!settingsRes.ok) {
+                console.error(`Settings fetch failed (${settingsRes.status}):`, settings);
+                throw new Error(`Settings fetch failed (${settingsRes.status})`);
+            }
+
+            const val = Array.isArray(settings) ? settings[0]?.value : null;
             const visible = val === true || val === "true";
             setIsVisible(visible);
 
             // 2. Fetch Rankings
             const response = await fetch('/api/leaderboard');
+            if (!response.ok) throw new Error("Leaderboard fetch failed");
             const data = await response.json();
             if (data && !data.error) {
                 const mapped = data.map((item: any, idx: number) => ({
@@ -37,12 +44,8 @@ export default function LeaderboardPage() {
                     avatar: item.team_name,
                     isUser: item.leader_id === leaderId
                 }));
-
-                if (!visible) {
-                    setLeaderboardData(mapped.filter((p: any) => p.isUser));
-                } else {
-                    setLeaderboardData(mapped);
-                }
+                // Show all data but it will be blurred via UI
+                setLeaderboardData(mapped);
             }
         } catch (err) {
             console.error("Failed to fetch leaderboard:", err);
@@ -104,17 +107,23 @@ export default function LeaderboardPage() {
 
                 {!isVisible && !loading && (
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="mb-12 p-12 rounded-[48px] bg-white/[0.02] border border-white/10 flex flex-col items-center text-center space-y-6"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none"
                     >
-                        <div className="w-20 h-20 rounded-3xl bg-accent-pink/10 flex items-center justify-center">
-                            <Lock className="w-10 h-10 text-accent-pink" />
-                        </div>
-                        <div>
-                            <h2 className="text-3xl font-black text-white uppercase tracking-tight">Leaderboard Protocols Locked</h2>
-                            <p className="text-slate-500 mt-2 font-medium italic">Global standings are currently restricted. The leaderboard will be live once all deals are published.</p>
-                        </div>
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            className="p-12 rounded-[48px] bg-[#0d0e12]/80 border border-white/10 backdrop-blur-md shadow-2xl flex flex-col items-center text-center space-y-6 max-w-lg pointer-events-auto"
+                        >
+                            <div className="w-20 h-20 rounded-3xl bg-accent-pink/10 flex items-center justify-center">
+                                <Lock className="w-10 h-10 text-accent-pink" />
+                            </div>
+                            <div>
+                                <h2 className="text-3xl font-black text-white uppercase tracking-tight">Leaderboard Locked</h2>
+                                <p className="text-slate-500 mt-2 font-medium italic">All deals not published yet. Please wait for the mission command to authorize the release.</p>
+                            </div>
+                        </motion.div>
                     </motion.div>
                 )}
 
@@ -123,7 +132,7 @@ export default function LeaderboardPage() {
                         <div className="w-10 h-10 border-4 border-accent-pink border-t-transparent rounded-full animate-spin" />
                     </div>
                 ) : (
-                    <div className="grid grid-cols-12 gap-8">
+                    <div className={`grid grid-cols-12 gap-8 relative ${!isVisible ? 'blur-[8px] pointer-events-none' : ''}`}>
                         {/* Top 3 Spades */}
                         {isVisible && (
                             <div className="col-span-12 grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">

@@ -21,7 +21,9 @@ import {
     Save,
     PieChart,
     ArrowUpRight,
-    Lock
+    Lock,
+    PlusCircle,
+    Trash2
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -34,11 +36,7 @@ export default function TeamsManagementPage() {
     const [saving, setSaving] = useState(false);
 
     // Edit State
-    const [editData, setEditData] = useState({
-        p1_qty: 0, p1_cost: 0,
-        p2_qty: 0, p2_cost: 0,
-        p3_qty: 0, p3_cost: 0
-    });
+    const [editProducts, setEditProducts] = useState<any[]>([]);
 
     const fetchTeams = async () => {
         setLoading(true);
@@ -79,15 +77,27 @@ export default function TeamsManagementPage() {
 
     const handleEditDeal = (team: any) => {
         const deal = team.deal || {};
-        setEditData({
-            p1_qty: deal.product1_qty || 0,
-            p1_cost: deal.product1_cost || 0,
-            p2_qty: deal.product2_qty || 0,
-            p2_cost: deal.product2_cost || 0,
-            p3_qty: deal.product3_qty || 0,
-            p3_cost: deal.product3_cost || 0
-        });
+        const products = deal.products || [];
+        setEditProducts(products.length > 0 ? products.map((p: any) => ({
+            name: p.product_name,
+            qty: p.quantity,
+            cost: p.cost
+        })) : [{ name: "", qty: 0, cost: 0 }]);
         setIsEditing(true);
+    };
+
+    const addProduct = () => {
+        setEditProducts([...editProducts, { name: "", qty: 0, cost: 0 }]);
+    };
+
+    const removeProduct = (idx: number) => {
+        setEditProducts(editProducts.filter((_, i) => i !== idx));
+    };
+
+    const updateProduct = (idx: number, field: string, val: any) => {
+        const newProds = [...editProducts];
+        newProds[idx][field] = val;
+        setEditProducts(newProds);
     };
 
     const saveDeal = async () => {
@@ -99,7 +109,7 @@ export default function TeamsManagementPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     leader_id: selectedTeam.id,
-                    ...editData
+                    products: editProducts
                 })
             });
             const data = await response.json();
@@ -163,7 +173,7 @@ export default function TeamsManagementPage() {
                             <thead>
                                 <tr className="bg-white/[0.02] border-b border-white/5">
                                     <th className="py-6 px-8 text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">ID / Authority Name</th>
-                                    <th className="py-6 px-8 text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">Inventory Status</th>
+                                    <th className="py-6 px-8 text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">Inventory Standing</th>
                                     <th className="py-6 px-8 text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">Performance</th>
                                     {!selectedTeam && <th className="py-6 px-8 text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">Status</th>}
                                     <th className="py-6 px-8 text-right text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">Action</th>
@@ -200,19 +210,14 @@ export default function TeamsManagementPage() {
                                             </div>
                                         </td>
                                         <td className="py-6 px-8">
-                                            <div className="flex gap-4">
-                                                <div className="flex flex-col">
-                                                    <span className="text-[8px] font-black text-blue-500 uppercase tracking-tighter">P1</span>
-                                                    <span className={`text-xs font-black ${team.p1_remaining < 0 ? 'text-red-500' : 'text-white'}`}>{team.p1_remaining || 0}</span>
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-[8px] font-black text-purple-500 uppercase tracking-tighter">P2</span>
-                                                    <span className={`text-xs font-black ${team.p2_remaining < 0 ? 'text-red-500' : 'text-white'}`}>{team.p2_remaining || 0}</span>
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-[8px] font-black text-emerald-500 uppercase tracking-tighter">P3</span>
-                                                    <span className={`text-xs font-black ${team.p3_remaining < 0 ? 'text-red-500' : 'text-white'}`}>{team.p3_remaining || 0}</span>
-                                                </div>
+                                            <div className="flex flex-wrap gap-2 max-w-[200px]">
+                                                {team.inventory?.length > 0 ? team.inventory.slice(0, 3).map((item: any, i: number) => (
+                                                    <div key={i} className="flex flex-col">
+                                                        <span className="text-[7px] font-black text-slate-500 uppercase tracking-tighter truncate max-w-[40px]">{item.product_name}</span>
+                                                        <span className={`text-[10px] font-black ${item.remaining_quantity < 0 ? 'text-red-500' : 'text-white'}`}>{item.remaining_quantity}</span>
+                                                    </div>
+                                                )) : <span className="text-[10px] font-bold text-slate-700 uppercase italic">No Data</span>}
+                                                {team.inventory?.length > 3 && <span className="text-[8px] font-black text-slate-600 self-end">+{team.inventory.length - 3}</span>}
                                             </div>
                                         </td>
                                         <td className="py-6 px-8">
@@ -382,16 +387,30 @@ export default function TeamsManagementPage() {
                                     )}
                                 </div>
 
-                                <div className="space-y-4">
-                                    {[
-                                        { id: 1, name: 'Asset Prime', key: 'p1', color: 'text-blue-400' },
-                                        { id: 2, name: 'Asset Elite', key: 'p2', color: 'text-purple-400' },
-                                        { id: 3, name: 'System Node', key: 'p3', color: 'text-emerald-400' }
-                                    ].map((prod) => (
-                                        <div key={prod.id} className="p-5 rounded-3xl bg-white/5 border border-white/5 group hover:border-white/10 transition-all">
+                                <div className={`space-y-4 ${isEditing ? 'max-h-[400px] overflow-y-auto pr-2 custom-scrollbar' : ''}`}>
+                                    {(isEditing ? editProducts : (selectedTeam.deal?.products || [])).map((prod: any, idx: number) => (
+                                        <div key={idx} className="p-5 rounded-3xl bg-white/5 border border-white/5 group hover:border-white/10 transition-all relative">
+                                            {isEditing && (
+                                                <button
+                                                    onClick={() => removeProduct(idx)}
+                                                    className="absolute top-4 right-4 text-slate-700 hover:text-red-500 transition-colors"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            )}
                                             <div className="flex justify-between items-center mb-4">
-                                                <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${prod.color}`}>{prod.name}</span>
-                                                <span className="text-[9px] font-bold text-slate-700 uppercase">Product Node 0{prod.id}</span>
+                                                {isEditing ? (
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Product Name"
+                                                        value={prod.name}
+                                                        onChange={(e) => updateProduct(idx, 'name', e.target.value)}
+                                                        className="bg-transparent border-none p-0 text-[10px] font-black uppercase tracking-[0.2em] text-accent-red focus:ring-0 placeholder:text-slate-700"
+                                                    />
+                                                ) : (
+                                                    <span className={`text-[10px] font-black uppercase tracking-[0.2em] text-accent-red`}>{prod.product_name}</span>
+                                                )}
+                                                {!isEditing && <span className="text-[9px] font-bold text-slate-700 uppercase">Product Node</span>}
                                             </div>
                                             <div className="flex gap-6 items-end">
                                                 <div className="flex-1 space-y-1">
@@ -399,12 +418,12 @@ export default function TeamsManagementPage() {
                                                     {isEditing ? (
                                                         <input
                                                             type="number"
-                                                            value={(editData as any)[`${prod.key}_qty`]}
-                                                            onChange={(e) => setEditData({ ...editData, [`${prod.key}_qty`]: parseInt(e.target.value) || 0 })}
+                                                            value={prod.qty}
+                                                            onChange={(e) => updateProduct(idx, 'qty', parseInt(e.target.value) || 0)}
                                                             className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm font-bold text-white focus:outline-none focus:ring-1 focus:ring-accent-red"
                                                         />
                                                     ) : (
-                                                        <p className="text-xl font-black text-white">{(selectedTeam.deal as any)?.[`product${prod.id}_qty`] || 0}</p>
+                                                        <p className="text-xl font-black text-white">{prod.quantity || 0}</p>
                                                     )}
                                                 </div>
                                                 <div className="flex-1 space-y-1">
@@ -414,18 +433,27 @@ export default function TeamsManagementPage() {
                                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-600">₹</span>
                                                             <input
                                                                 type="number"
-                                                                value={(editData as any)[`${prod.key}_cost`]}
-                                                                onChange={(e) => setEditData({ ...editData, [`${prod.key}_cost`]: parseInt(e.target.value) || 0 })}
+                                                                value={prod.cost}
+                                                                onChange={(e) => updateProduct(idx, 'cost', parseInt(e.target.value) || 0)}
                                                                 className="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-4 py-2 text-sm font-bold text-white focus:outline-none focus:ring-1 focus:ring-accent-red"
                                                             />
                                                         </div>
                                                     ) : (
-                                                        <p className="text-xl font-black text-slate-500">₹{(selectedTeam.deal as any)?.[`product${prod.id}_cost`]?.toLocaleString() || 0}</p>
+                                                        <p className="text-xl font-black text-slate-500">₹{prod.cost?.toLocaleString() || 0}</p>
                                                     )}
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
+
+                                    {isEditing && (
+                                        <button
+                                            onClick={addProduct}
+                                            className="w-full py-4 rounded-3xl border-2 border-dashed border-white/5 text-slate-600 hover:border-white/10 hover:text-slate-400 transition-all flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest"
+                                        >
+                                            <PlusCircle size={14} /> Add Resource Node
+                                        </button>
+                                    )}
                                 </div>
 
                                 <div className="mt-8 p-6 rounded-3xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
@@ -478,4 +506,3 @@ export default function TeamsManagementPage() {
         </div>
     );
 }
-

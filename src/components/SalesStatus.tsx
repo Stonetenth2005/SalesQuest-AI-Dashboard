@@ -8,9 +8,9 @@ import { useEffect, useState } from "react";
 export function SalesStatus() {
     const { leaderId } = useDeal();
     const [salesData, setSalesData] = useState([
-        { day: "Th", height: "5%", value: "₹0", rawValue: 0, active: false },
         { day: "Fr", height: "5%", value: "₹0", rawValue: 0, active: false },
         { day: "Sa", height: "5%", value: "₹0", rawValue: 0, active: false },
+        { day: "Su", height: "5%", value: "₹0", rawValue: 0, active: false },
     ]);
     const [totalSales, setTotalSales] = useState(0);
 
@@ -31,14 +31,9 @@ export function SalesStatus() {
                 if (Array.isArray(data)) {
                     const approved = data.filter((s: any) => s.status === 'approved');
 
-                    // Simple logic: determine Thu, Fri, Sat based on the fixed quest schedule
-                    // but we can also sum up based on the actual dates in the data
-                    const dayNames = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-                    // Let's stick to the 3 main days but we could make them dynamic
-                    // For the Valentine Quest: Th=12, Fr=13, Sa=14
-                    const questDays = ['Th', 'Fr', 'Sa'];
-                    const totals: Record<string, number> = { Th: 0, Fr: 0, Sa: 0 };
+                    // Let's stick to the 3 main days: Fr=13, Sa=14, Su=15
+                    const questDays = ['Fr', 'Sa', 'Su'];
+                    const totals: Record<string, number> = { Fr: 0, Sa: 0, Su: 0 };
                     let grandTotal = 0;
 
                     approved.forEach((sub: any) => {
@@ -54,9 +49,9 @@ export function SalesStatus() {
 
                         let dayKey = null;
                         if (month === 1) { // February
-                            if (dayOfMonth === 12) dayKey = 'Th';
-                            else if (dayOfMonth === 13) dayKey = 'Fr';
+                            if (dayOfMonth === 13) dayKey = 'Fr';
                             else if (dayOfMonth === 14) dayKey = 'Sa';
+                            else if (dayOfMonth === 15) dayKey = 'Su';
                         }
 
                         if (dayKey) {
@@ -67,7 +62,7 @@ export function SalesStatus() {
                     // Update state
                     setTotalSales(grandTotal);
 
-                    const maxVal = Math.max(totals.Th, totals.Fr, totals.Sa, 1);
+                    const maxVal = Math.max(totals.Fr, totals.Sa, totals.Su, 1);
 
                     setSalesData(questDays.map(day => ({
                         day: day,

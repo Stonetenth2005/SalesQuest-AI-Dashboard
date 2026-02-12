@@ -18,22 +18,31 @@ export default function InventoryPage() {
             const data = await response.json();
 
             if (data && !data.error) {
-                // Find current user's inventory
-                const userItem = data.find((item: any) => item.leader_id === leaderId);
+                if (data && data.length > 0) {
+                    const items = data.filter((item: any) => item.leader_id === leaderId);
 
-                if (userItem) {
-                    setMyInventory({
-                        id: userItem.leader_id.slice(0, 8),
-                        leader_id: userItem.leader_id,
-                        name: userItem.team_name,
-                        inventory: [
-                            { category: "Asset Prime", left: userItem.p1_remaining, label: "High Volume", icon: Package, color: "text-blue-400", bg: "bg-blue-500/10" },
-                            { category: "Asset Elite", left: userItem.p2_remaining, label: "Premium", icon: Box, color: "text-accent-pink", bg: "bg-accent-pink/10" },
-                            { category: "System Node", left: userItem.p3_remaining, label: "Critical", icon: Cpu, color: "text-amber-400", bg: "bg-amber-500/10" }
-                        ],
-                        totalRemaining: userItem.p1_remaining + userItem.p2_remaining + userItem.p3_remaining,
-                        lastUpdated: "Real-time"
-                    });
+                    if (items.length > 0) {
+                        const first = items[0];
+                        const inventoryItems = items.map((item: any, idx: number) => ({
+                            category: item.product_name,
+                            left: item.remaining_quantity ?? 0,
+                            label: "Custom Asset",
+                            icon: idx % 3 === 0 ? Package : idx % 3 === 1 ? Box : Cpu,
+                            color: idx % 3 === 0 ? "text-blue-400" : idx % 3 === 1 ? "text-accent-pink" : "text-amber-400",
+                            bg: idx % 3 === 0 ? "bg-blue-500/10" : idx % 3 === 1 ? "bg-accent-pink/10" : "bg-amber-500/10"
+                        }));
+
+                        const total = items.reduce((acc: number, curr: any) => acc + (curr.remaining_quantity ?? 0), 0);
+
+                        setMyInventory({
+                            id: first.leader_id.slice(0, 8),
+                            leader_id: first.leader_id,
+                            name: first.team_name,
+                            inventory: inventoryItems,
+                            totalRemaining: total,
+                            lastUpdated: "Real-time"
+                        });
+                    }
                 }
             }
         } catch (err) {
@@ -95,11 +104,11 @@ export default function InventoryPage() {
                                     </div>
                                 </div>
                                 <div className={`px-4 py-2 rounded-xl border flex items-center gap-2 ${myInventory.totalRemaining > 10 ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-500" :
-                                        myInventory.totalRemaining > 0 ? "bg-amber-500/10 border-amber-500/20 text-amber-500" :
-                                            "bg-red-500/10 border-red-500/20 text-red-500"
+                                    myInventory.totalRemaining > 0 ? "bg-amber-500/10 border-amber-500/20 text-amber-500" :
+                                        "bg-red-500/10 border-red-500/20 text-red-500"
                                     }`}>
                                     <div className={`w-2 h-2 rounded-full animate-pulse ${myInventory.totalRemaining > 10 ? "bg-emerald-500" :
-                                            myInventory.totalRemaining > 0 ? "bg-amber-500" : "bg-red-500"
+                                        myInventory.totalRemaining > 0 ? "bg-amber-500" : "bg-red-500"
                                         }`} />
                                     <span className="text-[10px] font-black uppercase tracking-widest">
                                         {myInventory.totalRemaining > 10 ? "Stock Healthy" :

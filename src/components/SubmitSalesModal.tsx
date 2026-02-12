@@ -21,12 +21,8 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
     const { leaderId } = useDeal();
     const [step, setStep] = useState<'form' | 'submitting' | 'success' | 'error'>('form');
     const [errorMessage, setErrorMessage] = useState("");
-    const [items, setItems] = useState<SaleItem[]>([
-        { name: "Asset Prime", qty: 0, price: 0 },
-        { name: "Asset Elite", qty: 0, price: 0 },
-        { name: "System Node", qty: 0, price: 0 }
-    ]);
-    const [inventory, setInventory] = useState<any>(null);
+    const [items, setItems] = useState<SaleItem[]>([]);
+    const [inventoryMap, setInventoryMap] = useState<Record<string, number>>({});
     const [file, setFile] = useState<File | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -37,13 +33,18 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
             try {
                 const res = await fetch(`/api/inventory?leader_id=${leaderId}`);
                 const data = await res.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    const myInv = data[0]; // Since we filtered by leader_id
-                    setInventory({
-                        1: myInv.p1_remaining,
-                        2: myInv.p2_remaining,
-                        3: myInv.p3_remaining
+                if (Array.isArray(data)) {
+                    const invMap: Record<string, number> = {};
+                    const initialItems: SaleItem[] = data.map((inv: any) => {
+                        invMap[inv.product_name] = inv.remaining_quantity;
+                        return {
+                            name: inv.product_name,
+                            qty: 0,
+                            price: 0
+                        };
                     });
+                    setInventoryMap(invMap);
+                    setItems(initialItems);
                 }
             } catch (err) {
                 console.error("Failed to fetch inventory for modal:", err);
@@ -88,8 +89,7 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
 
     const hasOversell = items.some(item => {
         if (item.qty <= 0) return false;
-        const typeId = item.name === "Asset Prime" ? 1 : item.name === "Asset Elite" ? 2 : 3;
-        return inventory && item.qty > (inventory[typeId] || 0);
+        return inventoryMap && item.qty > (inventoryMap[item.name] || 0);
     });
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -100,17 +100,14 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
         setErrorMessage("");
 
         try {
-            // 0. Final Inventory Check (just in case)
-            if (inventory) {
-                for (const item of items) {
-                    if (item.qty > 0) {
-                        const typeId = item.name === "Asset Prime" ? 1 : item.name === "Asset Elite" ? 2 : 3;
-                        const stock = inventory[typeId] || 0;
-                        if (item.qty > stock) {
-                            setErrorMessage(`Oversell Detected! You only have ${stock} units of ${item.name} remaining.`);
-                            setStep('error');
-                            return;
-                        }
+            // 0. Final Inventory Check
+            for (const item of items) {
+                if (item.qty > 0) {
+                    const stock = inventoryMap[item.name] || 0;
+                    if (item.qty > stock) {
+                        setErrorMessage(`Oversell Detected! You only have ${stock} units of ${item.name} remaining.`);
+                        setStep('error');
+                        return;
                     }
                 }
             }
@@ -121,12 +118,12 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
             // 2. Prepare Data
             const payload = {
                 leader_id: leaderId,
-                payment_type: "digital", // 'cash' or 'digital'
+                payment_type: "digital",
                 claimed_amount: totalSales,
                 items: items
                     .filter(i => i.qty > 0)
-                    .map((item, idx) => ({
-                        type: item.name === "Asset Prime" ? 1 : item.name === "Asset Elite" ? 2 : 3,
+                    .map((item) => ({
+                        product_name: item.name,
                         qty: item.qty,
                         price: item.price
                     })),
@@ -155,11 +152,7 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
                 onClose();
                 setTimeout(() => {
                     setStep('form');
-                    setItems([
-                        { name: "Asset Prime", qty: 0, price: 0 },
-                        { name: "Asset Elite", qty: 0, price: 0 },
-                        { name: "System Node", qty: 0, price: 0 }
-                    ]);
+                    setItems(items => items.map(item => ({ ...item, qty: 0, price: 0 })));
                     setFile(null);
                 }, 500);
             }, 3000);
@@ -240,9 +233,9 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
                                                                 <div className="flex-[2] space-y-1">
                                                                     <div className="flex justify-between items-center">
                                                                         <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest block">Item Category</label>
-                                                                        {inventory && (
+                                                                        {inventoryMap && (
                                                                             <span className="text-[8px] font-bold text-slate-500 uppercase">
-                                                                                Stock: {inventory[item.name === "Asset Prime" ? 1 : item.name === "Asset Elite" ? 2 : 3] || 0}
+                                                                                Stock: {inventoryMap[item.name] || 0}
                                                                             </span>
                                                                         )}
                                                                     </div>
@@ -256,7 +249,7 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
                                                                 <div className="flex-1 space-y-1 border-l border-white/5 pl-4">
                                                                     <div className="flex justify-between items-center">
                                                                         <label className="text-[9px] font-black text-slate-600 uppercase tracking-widest block">Qty</label>
-                                                                        {inventory && item.qty > (inventory[item.name === "Asset Prime" ? 1 : item.name === "Asset Elite" ? 2 : 3] || 0) && (
+                                                                        {inventoryMap && item.qty > (inventoryMap[item.name] || 0) && (
                                                                             <span className="text-[8px] font-black text-red-500 uppercase">Limit Error</span>
                                                                         )}
                                                                     </div>
@@ -266,7 +259,7 @@ export function SubmitSalesModal({ isOpen, onClose }: SubmitSalesModalProps) {
                                                                         min="0"
                                                                         value={item.qty}
                                                                         onChange={(e) => updateItem(idx, 'qty', parseInt(e.target.value) || 0)}
-                                                                        className={`w-full bg-transparent border-none p-0 text-sm font-bold focus:ring-0 no-spinner ${inventory && item.qty > (inventory[item.name === "Asset Prime" ? 1 : item.name === "Asset Elite" ? 2 : 3] || 0)
+                                                                        className={`w-full bg-transparent border-none p-0 text-sm font-bold focus:ring-0 no-spinner ${inventoryMap && item.qty > (inventoryMap[item.name] || 0)
                                                                             ? "text-red-500" : "text-white"
                                                                             }`}
                                                                     />

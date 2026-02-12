@@ -12,29 +12,30 @@ export async function GET() {
         if (leadersError) throw leadersError;
 
         // 2. Fetch Supporting Data in Parallel
-        const [dealsRes, inventoryRes, leaderboardRes] = await Promise.all([
+        const [dealsRes, inventoryRes, leaderboardRes, dealProductsRes] = await Promise.all([
             supabaseAdmin.from('deals').select('*'),
             supabaseAdmin.from('market_inventory').select('*'),
-            supabaseAdmin.from('leaderboard').select('*')
+            supabaseAdmin.from('leaderboard').select('*'),
+            supabaseAdmin.from('deal_products').select('*')
         ]);
 
         if (dealsRes.error) console.error("Deals fetch error:", dealsRes.error);
         if (inventoryRes.error) console.error("Inventory fetch error:", inventoryRes.error);
         if (leaderboardRes.error) console.error("Leaderboard fetch error:", leaderboardRes.error);
+        if (dealProductsRes.error) console.error("Deal Products fetch error:", dealProductsRes.error);
 
         // 3. Merge Data
         const flattened = (leaders || []).map((leader: any) => {
             const deal = dealsRes.data?.find(d => d.leader_id === leader.id) || null;
-            const inv = inventoryRes.data?.find(i => i.leader_id === leader.id) || {};
+            const teamInventory = inventoryRes.data?.filter(i => i.leader_id === leader.id) || [];
             const perf = leaderboardRes.data?.find(p => p.leader_id === leader.id) || { total_approved_revenue: 0, committed_cost: 0, profit: 0 };
+            const products = dealProductsRes.data?.filter(dp => dp.deal_id === deal?.id) || [];
 
             return {
                 ...leader,
-                deal,
+                deal: deal ? { ...deal, products } : null,
                 performance: perf,
-                p1_remaining: inv.p1_remaining || 0,
-                p2_remaining: inv.p2_remaining || 0,
-                p3_remaining: inv.p3_remaining || 0
+                inventory: teamInventory
             };
         });
 

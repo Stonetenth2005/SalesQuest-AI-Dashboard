@@ -9,7 +9,7 @@ interface DealData {
     itemCount: number;
     date: string;
     published: boolean;
-    rows: Array<{ qty: number; cost: number }>;
+    rows: Array<{ name: string; qty: number; cost: number }>;
     notes: string;
 }
 
@@ -21,6 +21,9 @@ interface DealContextType {
     leaderId: string | null;
     teamName: string | null;
     userEmail: string | null;
+    isBlocked: boolean;
+    warningMessage: string | null;
+    globalAnnouncement: string | null;
 }
 
 const DealContext = createContext<DealContextType | undefined>(undefined);
@@ -33,6 +36,9 @@ export function DealProvider({ children }: { children: ReactNode }) {
     const [leaderId, setLeaderId] = useState<string | null>(null);
     const [teamName, setTeamName] = useState<string | null>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
+    const [isBlocked, setIsBlocked] = useState(false);
+    const [warningMessage, setWarningMessage] = useState<string | null>(null);
+    const [globalAnnouncement, setGlobalAnnouncement] = useState<string | null>(null);
 
     useEffect(() => {
         const initSession = async () => {
@@ -41,18 +47,65 @@ export function DealProvider({ children }: { children: ReactNode }) {
                 setUserEmail(user.email);
                 const { data: leader } = await supabase
                     .from('leaders')
-                    .select('id, team_name')
+                    .select('id, team_name, status, warning_message')
                     .ilike('email', user.email)
                     .maybeSingle();
 
                 if (leader) {
                     setLeaderId(leader.id);
                     setTeamName(leader.team_name);
+                    setIsBlocked(leader.status === 'blocked');
+                    setWarningMessage(leader.warning_message);
+                }
+
+                // Fetch global announcement
+                const { data: setting } = await supabase
+                    .from('system_settings')
+                    .select('value')
+                    .eq('key', 'global_announcement')
+                    .maybeSingle();
+                
+                if (setting?.value) {
+                    setGlobalAnnouncement(setting.value as string);
                 }
             }
         };
         initSession();
     }, []);
+
+    // Polling status check every 5 seconds
+    useEffect(() => {
+        if (!userEmail) return;
+
+        const checkStatus = async () => {
+            const { data: leader } = await supabase
+                .from('leaders')
+                .select('status, warning_message')
+                .ilike('email', userEmail)
+                .maybeSingle();
+
+            if (leader) {
+                setIsBlocked(leader.status === 'blocked');
+                setWarningMessage(leader.warning_message);
+            }
+
+            // Sync global announcement
+            const { data: setting } = await supabase
+                .from('system_settings')
+                .select('value')
+                .eq('key', 'global_announcement')
+                .maybeSingle();
+            
+            if (setting?.value) {
+                setGlobalAnnouncement(setting.value as string);
+            } else {
+                setGlobalAnnouncement(null);
+            }
+        };
+
+        const interval = setInterval(checkStatus, 5000);
+        return () => clearInterval(interval);
+    }, [userEmail]);
 
     useEffect(() => {
         if (!leaderId) return;
@@ -66,14 +119,14 @@ export function DealProvider({ children }: { children: ReactNode }) {
                     setDealData({
                         id: data.id,
                         totalValue: data.committed_cost,
-                        itemCount: (data.product1_qty || 0) + (data.product2_qty || 0) + (data.product3_qty || 0),
+                        itemCount: data.products ? data.products.reduce((acc: number, p: any) => acc + (p.quantity || 0), 0) : 0,
                         date: new Date(data.created_at).toLocaleString(),
-                        published: data.published, // Add this
-                        rows: [
-                            { qty: data.product1_qty, cost: data.product1_cost },
-                            { qty: data.product2_qty, cost: data.product2_cost },
-                            { qty: data.product3_qty, cost: data.product3_cost },
-                        ],
+                        published: data.published,
+                        rows: data.products ? data.products.map((p: any) => ({
+                            name: p.product_name,
+                            qty: p.quantity ?? 0,
+                            cost: p.cost ?? 0
+                        })) : [],
                         notes: data.creative_notes
                     });
                     setHasDeal(true);
@@ -96,8 +149,8 @@ export function DealProvider({ children }: { children: ReactNode }) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     leader_id: leaderId,
-                    products: data.rows.map((row: any, i: number) => ({
-                        type: i + 1,
+                    products: data.rows.map((row: any) => ({
+                        name: row.name,
                         qty: row.qty,
                         cost: row.cost
                     })),
@@ -110,14 +163,14 @@ export function DealProvider({ children }: { children: ReactNode }) {
                 setDealData({
                     id: result.id,
                     totalValue: result.committed_cost,
-                    itemCount: (result.product1_qty || 0) + (result.product2_qty || 0) + (result.product3_qty || 0),
+                    itemCount: result.products ? result.products.reduce((acc: number, p: any) => acc + (p.quantity || 0), 0) : 0,
                     date: new Date(result.created_at).toLocaleString(),
                     published: result.published || false,
-                    rows: [
-                        { qty: result.product1_qty, cost: result.product1_cost },
-                        { qty: result.product2_qty, cost: result.product2_cost },
-                        { qty: result.product3_qty, cost: result.product3_cost },
-                    ],
+                    rows: result.products ? result.products.map((p: any) => ({
+                        name: p.product_name,
+                        qty: p.quantity ?? 0,
+                        cost: p.cost ?? 0
+                    })) : [],
                     notes: result.creative_notes
                 });
                 setHasDeal(true);
@@ -132,7 +185,7 @@ export function DealProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <DealContext.Provider value={{ hasDeal, dealData, createDeal, loading, leaderId, teamName, userEmail }}>
+        <DealContext.Provider value={{ hasDeal, dealData, createDeal, loading, leaderId, teamName, userEmail, isBlocked, warningMessage, globalAnnouncement }}>
             {children}
         </DealContext.Provider>
     );
