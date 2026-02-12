@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Minus, Trophy, Medal, Crown, Search, Filter, RefreshCw, Lock } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useDeal } from "@/context/DealContext";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/utils/supabase/client";
 
 export default function LeaderboardPage() {
     const { leaderId } = useDeal();
@@ -12,6 +14,20 @@ export default function LeaderboardPage() {
     const [leaderboardData, setLeaderboardData] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [isVisible, setIsVisible] = useState(false);
+    const [authLoading, setAuthLoading] = useState(true);
+    const router = useRouter();
+
+    useEffect(() => {
+        const checkUser = async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                router.push("/login");
+            } else {
+                setAuthLoading(false);
+            }
+        };
+        checkUser();
+    }, [router]);
 
     const fetchLeaderboard = async () => {
         setLoading(true);
@@ -61,6 +77,14 @@ export default function LeaderboardPage() {
     const filteredData = leaderboardData.filter((p: any) =>
         p.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
+    if (authLoading) {
+        return (
+            <div className="flex justify-center items-center h-screen bg-[#0a0b0f]">
+                <div className="w-10 h-10 border-4 border-accent-pink border-t-transparent rounded-full animate-spin" />
+            </div>
+        );
+    }
 
     return (
         <div className="p-8">

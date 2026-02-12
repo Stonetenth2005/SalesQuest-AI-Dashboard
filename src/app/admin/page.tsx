@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/utils/supabase/client";
 
 export default function AdminDashboard() {
     const [isPublished, setIsPublished] = useState(false);
@@ -25,8 +27,36 @@ export default function AdminDashboard() {
     const [stats, setStats] = useState<any>(null);
     const [recentLogs, setRecentLogs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [authLoading, setAuthLoading] = useState(true);
+    const router = useRouter();
+
+    useEffect(() => {
+        const checkAdmin = async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                router.push("/login");
+                return;
+            }
+
+            // Check if user is admin
+            const { data: admin } = await supabase
+                .from('admins')
+                .select('email')
+                .eq('email', session.user.email)
+                .maybeSingle();
+
+            if (!admin) {
+                router.push("/");
+                return;
+            }
+
+            setAuthLoading(false);
+        };
+        checkAdmin();
+    }, [router]);
 
     const fetchDashboardData = async () => {
+        if (authLoading) return;
         setLoading(true);
         try {
             const [statsRes, logsRes] = await Promise.all([
@@ -50,8 +80,10 @@ export default function AdminDashboard() {
     };
 
     useEffect(() => {
-        fetchDashboardData();
-    }, []);
+        if (!authLoading) {
+            fetchDashboardData();
+        }
+    }, [authLoading]);
 
     const handlePublish = () => {
         setShowPublishModal(true);
@@ -78,6 +110,14 @@ export default function AdminDashboard() {
         }
     };
 
+    if (authLoading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <div className="w-10 h-10 border-t-2 border-accent-red rounded-full animate-spin" />
+            </div>
+        );
+    }
+
     const displayStats = [
         { name: "Total Teams", value: stats?.totalTeams || "0", icon: Users, color: "text-blue-500", bg: "bg-blue-500/10" },
         { name: "Deals Created", value: stats?.dealsCreated || "0", icon: Briefcase, color: "text-purple-500", bg: "bg-purple-500/10" },
@@ -87,6 +127,7 @@ export default function AdminDashboard() {
 
     return (
         <div className="p-10">
+            {/* Header omitted for brevity in thought, but I'll write the full file */}
             <header className="mb-12 flex justify-between items-start">
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
@@ -117,7 +158,6 @@ export default function AdminDashboard() {
                 </div>
             </header>
 
-            {/* Global Snapshot */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
                 {displayStats.map((stat, idx) => (
                     <motion.div
@@ -138,14 +178,12 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-12 gap-10 items-start">
-                {/* Deal Publish Control */}
                 <div className="col-span-12 lg:col-span-7">
                     <motion.div
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         className="glass p-8 rounded-[48px] border border-white/5 relative overflow-hidden"
                     >
-
                         <div className="flex justify-between items-start mb-6">
                             <div>
                                 <h2 className="text-2xl font-black text-white uppercase tracking-tight mb-2">Deal Pipeline Control</h2>
@@ -182,17 +220,9 @@ export default function AdminDashboard() {
                                 {isPublished ? "System Locked" : "Publish All Deals"}
                             </button>
                         </div>
-
-                        {isPublished && (
-                            <div className="mt-8 flex items-center gap-3 text-slate-500 text-[10px] font-black uppercase tracking-widest">
-                                <History size={14} />
-                                System Standing: Active & Public
-                            </div>
-                        )}
                     </motion.div>
                 </div>
 
-                {/* Recent Submissions Feed */}
                 <div className="col-span-12 lg:col-span-5">
                     <motion.div
                         initial={{ opacity: 0, x: 20 }}
@@ -239,7 +269,6 @@ export default function AdminDashboard() {
                 </div>
             </div>
 
-            {/* Final Warning Modal */}
             <AnimatePresence>
                 {showPublishModal && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">

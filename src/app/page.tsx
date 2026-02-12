@@ -1,17 +1,42 @@
 "use client";
+
 import { Navbar } from "@/components/Navbar";
 import { SalesStatus } from "@/components/SalesStatus";
 import { Leaderboard } from "@/components/Leaderboard";
 import { ActionCards } from "@/components/ActionCards";
 import { CurrentProfit } from "@/components/CurrentProfit";
 import { ViewSalesStatus } from "@/components/ViewSalesStatus";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { VendorDealModal } from "@/components/VendorDealModal";
 import { useDeal } from "@/context/DealContext";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/utils/supabase/client";
 
 export default function Dashboard() {
   const [isVendorModalOpen, setIsVendorModalOpen] = useState(false);
-  const { teamName } = useDeal();
+  const { teamName, loading: contextLoading } = useDeal();
+  const router = useRouter();
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const checkUser = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        router.push("/login");
+      } else {
+        setAuthLoading(false);
+      }
+    };
+    checkUser();
+  }, [router]);
+
+  if (authLoading || contextLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="w-10 h-10 border-t-2 border-accent-pink rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="p-8">
