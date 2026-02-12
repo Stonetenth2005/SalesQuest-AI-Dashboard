@@ -20,11 +20,16 @@ export default function Dashboard() {
 
   useEffect(() => {
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        router.push("/login");
-      } else {
-        setAuthLoading(false);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          router.replace("/login");
+        } else {
+          setAuthLoading(false);
+        }
+      } catch (err) {
+        console.error("Auth check failed:", err);
+        router.replace("/login");
       }
     };
     checkUser();

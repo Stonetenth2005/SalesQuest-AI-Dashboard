@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -33,8 +34,10 @@ export default function RootLayout({
 
         <DealProvider>
           <div className="relative z-10">
-            <BlockedOverlay />
-            <WarningPopup />
+            <Suspense fallback={null}>
+              <BlockedOverlay />
+              <WarningPopup />
+            </Suspense>
             {children}
           </div>
         </DealProvider>

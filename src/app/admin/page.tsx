@@ -32,25 +32,30 @@ export default function AdminDashboard() {
 
     useEffect(() => {
         const checkAdmin = async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) {
-                router.push("/login");
-                return;
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (!session) {
+                    router.replace("/login");
+                    return;
+                }
+
+                // Check if user is admin - using ilike for case-insensitivity
+                const { data: admin } = await supabase
+                    .from('admins')
+                    .select('email')
+                    .ilike('email', session.user.email || '')
+                    .maybeSingle();
+
+                if (!admin) {
+                    router.replace("/");
+                    return;
+                }
+
+                setAuthLoading(false);
+            } catch (err) {
+                console.error("Admin check failed:", err);
+                router.replace("/login");
             }
-
-            // Check if user is admin
-            const { data: admin } = await supabase
-                .from('admins')
-                .select('email')
-                .eq('email', session.user.email)
-                .maybeSingle();
-
-            if (!admin) {
-                router.push("/");
-                return;
-            }
-
-            setAuthLoading(false);
         };
         checkAdmin();
     }, [router]);

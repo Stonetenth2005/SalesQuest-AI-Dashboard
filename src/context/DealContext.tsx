@@ -42,32 +42,53 @@ export function DealProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         const initSession = async () => {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (user?.email) {
-                setUserEmail(user.email);
-                const { data: leader } = await supabase
-                    .from('leaders')
-                    .select('id, team_name, status, warning_message')
-                    .ilike('email', user.email)
-                    .maybeSingle();
+            try {
+                const { data, error } = await supabase.auth.getUser();
 
-                if (leader) {
-                    setLeaderId(leader.id);
-                    setTeamName(leader.team_name);
-                    setIsBlocked(leader.status === 'blocked');
-                    setWarningMessage(leader.warning_message);
+                // Handle the case where the refresh token is missing or invalid
+                if (error && (error.message.includes('Refresh Token Not Found') || error.message.includes('Invalid Refresh Token'))) {
+                    console.warn("Auth session corrupted, clearing...");
+                    await supabase.auth.signOut();
+                    setLoading(false);
+                    return;
                 }
 
-                // Fetch global announcement
-                const { data: setting } = await supabase
-                    .from('system_settings')
-                    .select('value')
-                    .eq('key', 'global_announcement')
-                    .maybeSingle();
-                
-                if (setting?.value) {
-                    setGlobalAnnouncement(setting.value as string);
+                const user = data.user;
+                if (user?.email) {
+                    setUserEmail(user.email);
+                    const { data: leader } = await supabase
+                        .from('leaders')
+                        .select('id, team_name, status, warning_message')
+                        .ilike('email', user.email)
+                        .maybeSingle();
+
+                    if (leader) {
+                        setLeaderId(leader.id);
+                        setTeamName(leader.team_name);
+                        setIsBlocked(leader.status === 'blocked');
+                        setWarningMessage(leader.warning_message);
+                    } else {
+                        setLoading(false);
+                    }
+
+                    const { data: setting } = await supabase
+                        .from('system_settings')
+                        .select('value')
+                        .eq('key', 'global_announcement')
+                        .maybeSingle();
+
+                    if (setting?.value) {
+                        setGlobalAnnouncement(setting.value as string);
+                    }
+                } else {
+                    setLoading(false);
                 }
+            } catch (err: any) {
+                console.error("Session init failed:", err);
+                if (err.message?.includes('Refresh Token Not Found')) {
+                    await supabase.auth.signOut();
+                }
+                setLoading(false);
             }
         };
         initSession();
@@ -78,28 +99,40 @@ export function DealProvider({ children }: { children: ReactNode }) {
         if (!userEmail) return;
 
         const checkStatus = async () => {
-            const { data: leader } = await supabase
-                .from('leaders')
-                .select('status, warning_message')
-                .ilike('email', userEmail)
-                .maybeSingle();
+            try {
+                const { data: leader, error } = await supabase
+                    .from('leaders')
+                    .select('status, warning_message')
+                    .ilike('email', userEmail)
+                    .maybeSingle();
 
-            if (leader) {
-                setIsBlocked(leader.status === 'blocked');
-                setWarningMessage(leader.warning_message);
-            }
+                if (error && error.message.includes('Refresh Token Not Found')) {
+                    await supabase.auth.signOut();
+                    window.location.href = '/login';
+                    return;
+                }
 
-            // Sync global announcement
-            const { data: setting } = await supabase
-                .from('system_settings')
-                .select('value')
-                .eq('key', 'global_announcement')
-                .maybeSingle();
-            
-            if (setting?.value) {
-                setGlobalAnnouncement(setting.value as string);
-            } else {
-                setGlobalAnnouncement(null);
+                if (leader) {
+                    setIsBlocked(leader.status === 'blocked');
+                    setWarningMessage(leader.warning_message);
+                }
+
+                const { data: setting } = await supabase
+                    .from('system_settings')
+                    .select('value')
+                    .eq('key', 'global_announcement')
+                    .maybeSingle();
+
+                if (setting?.value) {
+                    setGlobalAnnouncement(setting.value as string);
+                } else {
+                    setGlobalAnnouncement(null);
+                }
+            } catch (err: any) {
+                if (err.message?.includes('Refresh Token Not Found')) {
+                    await supabase.auth.signOut();
+                    window.location.href = '/login';
+                }
             }
         };
 

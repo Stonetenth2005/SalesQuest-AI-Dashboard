@@ -10,8 +10,7 @@ export function BlockedOverlay() {
     const { isBlocked } = useDeal();
     const pathname = usePathname();
 
-    // High Command is exempt from lockout
-    if (pathname.startsWith("/admin")) return null;
+    const isAdminPage = pathname?.startsWith("/admin");
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
@@ -20,7 +19,7 @@ export function BlockedOverlay() {
 
     return (
         <AnimatePresence>
-            {isBlocked && (
+            {(isBlocked && !isAdminPage) && (
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
