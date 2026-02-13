@@ -24,9 +24,39 @@ export default function Dashboard() {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) {
           router.replace("/login");
-        } else {
-          setAuthLoading(false);
+          return;
         }
+
+        const user = session.user;
+        const email = user.email || '';
+
+        // 1. Admin Redirect
+        const { data: admin } = await supabase
+          .from('admins')
+          .select('id')
+          .or(`email.ilike.${email},id.eq.${user.id}`)
+          .maybeSingle();
+
+        if (admin) {
+          router.replace("/admin");
+          return;
+        }
+
+        // 2. Spectator Redirect
+        const { data: spectator } = await supabase
+          .from('spectators')
+          .select('email')
+          .ilike('email', email)
+          .maybeSingle();
+
+        if (spectator) {
+          router.replace("/spectator");
+          return;
+        }
+
+        // 3. Allow Participant Access
+        setAuthLoading(false);
+
       } catch (err) {
         console.error("Auth check failed:", err);
         router.replace("/login");

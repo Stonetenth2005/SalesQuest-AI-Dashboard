@@ -39,19 +39,37 @@ export default function AdminDashboard() {
                     return;
                 }
 
-                // Check if user is admin - using email or UID (id)
+                const user = session.user;
+                const email = user.email || '';
+
+                // 1. Check if Admin
                 const { data: admin } = await supabase
                     .from('admins')
                     .select('email')
-                    .or(`email.ilike.${(session.user.email || '').trim()},id.eq.${session.user.id}`)
+                    .or(`email.ilike.${email},id.eq.${user.id}`)
                     .maybeSingle();
 
-                if (!admin) {
-                    router.replace("/");
+                if (admin) {
+                    // Valid Admin
+                    setAuthLoading(false);
                     return;
                 }
 
-                setAuthLoading(false);
+                // 2. Not Admin -> Check if Spectator
+                const { data: spectator } = await supabase
+                    .from('spectators')
+                    .select('email')
+                    .ilike('email', email)
+                    .maybeSingle();
+
+                if (spectator) {
+                    router.replace("/spectator");
+                    return;
+                }
+
+                // 3. Default to Participant Dashboard
+                router.replace("/");
+
             } catch (err) {
                 console.error("Admin check failed:", err);
                 router.replace("/login");
