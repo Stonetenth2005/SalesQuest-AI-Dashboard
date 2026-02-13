@@ -91,7 +91,7 @@ export default function SpectatorLeaderboardPage() {
     }
 
     return (
-        <div className="p-4 md:p-8 min-h-screen text-white">
+        <div className="p-4 md:p-8 pb-24 min-h-screen text-white">
             <SpectatorNavbar />
 
             <main className="max-w-7xl mx-auto">

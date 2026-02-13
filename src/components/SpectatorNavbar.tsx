@@ -38,8 +38,8 @@ export function SpectatorNavbar() {
                                 key={link.name}
                                 href={link.href}
                                 className={`text-sm font-medium px-4 py-2 rounded-full transition-all ${isActive
-                                        ? "bg-accent-pink/10 text-accent-pink border border-accent-pink/20 shadow-[0_0_10px_rgba(255,0,127,0.15)]"
-                                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                                    ? "bg-accent-pink/10 text-accent-pink border border-accent-pink/20 shadow-[0_0_10px_rgba(255,0,127,0.15)]"
+                                    : "text-slate-400 hover:text-white hover:bg-white/5"
                                     }`}
                             >
                                 {link.name}
@@ -70,9 +70,30 @@ export function SpectatorNavbar() {
                                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                className="absolute right-0 top-14 w-40 bg-[#0d0e12] border border-white/10 rounded-2xl shadow-2xl z-20 overflow-hidden"
+                                className="absolute right-0 top-14 w-56 bg-[#0d0e12] border border-white/10 rounded-2xl shadow-2xl z-20 overflow-hidden"
                             >
-                                <div className="p-2">
+                                <div className="p-2 space-y-1">
+                                    {/* Mobile Navigation Links */}
+                                    <div className="lg:hidden">
+                                        {navLinks.map((link) => {
+                                            const isActive = pathname === link.href;
+                                            return (
+                                                <Link
+                                                    key={link.name}
+                                                    href={link.href}
+                                                    onClick={() => setIsMenuOpen(false)}
+                                                    className={`block px-4 py-3 text-sm font-bold rounded-xl transition-all mb-1 ${isActive
+                                                            ? "bg-accent-pink/10 text-accent-pink"
+                                                            : "text-slate-400 hover:text-white hover:bg-white/5"
+                                                        }`}
+                                                >
+                                                    {link.name}
+                                                </Link>
+                                            );
+                                        })}
+                                        <div className="h-px bg-white/5 my-2 mx-2" />
+                                    </div>
+
                                     <button
                                         onClick={handleLogout}
                                         className="w-full flex items-center gap-3 px-4 py-3 text-xs font-black uppercase tracking-widest text-red-400/80 hover:bg-red-500/10 hover:text-red-400 rounded-xl transition-all"
