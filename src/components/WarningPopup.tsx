@@ -52,12 +52,12 @@ export function WarningPopup() {
         setHasDismissedGlobal(true);
     };
 
-    // Do not show on admin pages - check inside render to maintain consistent component structure
-    const isAdminPage = pathname?.startsWith("/admin");
+    // Do not show on admin or spectator pages - check inside render to maintain consistent component structure
+    const isExcludedPage = pathname?.startsWith("/admin") || pathname?.startsWith("/spectator");
 
     return (
         <AnimatePresence mode="wait">
-            {!isAdminPage && (
+            {!isExcludedPage && (
                 <>
                     {/* 1. LOCAL WARNING POPUP */}
                     {isWarningVisible && (

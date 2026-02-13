@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/utils/supabase/client";
+import { usePathname } from "next/navigation";
 
 export function SpectatorNavbar() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const pathname = usePathname();
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
@@ -28,31 +30,34 @@ export function SpectatorNavbar() {
                 </Link>
 
                 {/* Desktop Links */}
-                <div className="hidden lg:flex items-center gap-6 ml-8">
-                    {navLinks.map((link) => (
-                        <Link
-                            key={link.name}
-                            href={link.href}
-                            className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
-                        >
-                            {link.name}
-                        </Link>
-                    ))}
+                <div className="hidden lg:flex items-center gap-2 ml-8">
+                    {navLinks.map((link) => {
+                        const isActive = pathname === link.href;
+                        return (
+                            <Link
+                                key={link.name}
+                                href={link.href}
+                                className={`text-sm font-medium px-4 py-2 rounded-full transition-all ${isActive
+                                        ? "bg-accent-pink/10 text-accent-pink border border-accent-pink/20 shadow-[0_0_10px_rgba(255,0,127,0.15)]"
+                                        : "text-slate-400 hover:text-white hover:bg-white/5"
+                                    }`}
+                            >
+                                {link.name}
+                            </Link>
+                        );
+                    })}
                 </div>
             </div>
 
             <div className="flex items-center gap-2 lg:gap-4 relative">
-                {/* ... existing user menu ... */}
                 <motion.div
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    // ... existing classes ...
                     className="w-9 h-9 lg:w-10 lg:h-10 rounded-full border-2 border-accent-pink/40 overflow-hidden cursor-pointer shadow-[0_0_12px_rgba(255,0,127,0.15)] hover:shadow-[0_0_16px_rgba(255,0,127,0.25)] transition-all flex items-center justify-center bg-black/40"
                 >
                     <User className="w-5 h-5 text-white/80" />
                 </motion.div>
 
-                {/* ... existing dropdown ... */}
                 <AnimatePresence>
                     {isMenuOpen && (
                         <>

@@ -10,7 +10,7 @@ export function BlockedOverlay() {
     const { isBlocked } = useDeal();
     const pathname = usePathname();
 
-    const isAdminPage = pathname?.startsWith("/admin");
+    const isExcludedPage = pathname?.startsWith("/admin") || pathname?.startsWith("/spectator");
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
@@ -19,7 +19,7 @@ export function BlockedOverlay() {
 
     return (
         <AnimatePresence>
-            {(isBlocked && !isAdminPage) && (
+            {(isBlocked && !isExcludedPage) && (
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
