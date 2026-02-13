@@ -39,11 +39,11 @@ export default function AdminDashboard() {
                     return;
                 }
 
-                // Check if user is admin - using ilike for case-insensitivity
+                // Check if user is admin - using email or UID (id)
                 const { data: admin } = await supabase
                     .from('admins')
                     .select('email')
-                    .ilike('email', (session.user.email || '').trim())
+                    .or(`email.ilike.${(session.user.email || '').trim()},id.eq.${session.user.id}`)
                     .maybeSingle();
 
                 if (!admin) {

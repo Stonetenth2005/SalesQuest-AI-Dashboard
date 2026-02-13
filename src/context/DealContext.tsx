@@ -59,7 +59,7 @@ export function DealProvider({ children }: { children: ReactNode }) {
                     const { data: leader } = await supabase
                         .from('leaders')
                         .select('id, team_name, status, warning_message')
-                        .ilike('email', user.email)
+                        .or(`email.ilike.${user.email},id.eq.${user.id}`)
                         .maybeSingle();
 
                     if (leader) {
@@ -103,7 +103,7 @@ export function DealProvider({ children }: { children: ReactNode }) {
                 const { data: leader, error } = await supabase
                     .from('leaders')
                     .select('status, warning_message')
-                    .ilike('email', userEmail)
+                    .or(`email.ilike.${userEmail},id.eq.${leaderId || '00000000-0000-0000-0000-000000000000'}`)
                     .maybeSingle();
 
                 if (error && error.message.includes('Refresh Token Not Found')) {

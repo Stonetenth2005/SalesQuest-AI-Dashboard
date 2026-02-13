@@ -42,11 +42,11 @@ export async function GET(request: Request) {
         const { data: admin } = await supabaseAdmin
             .from('admins')
             .select('id')
-            .ilike('email', normalizedEmail)
-            .maybeSingle(); // specific use of maybeSingle avoids errors on 0 rows
+            .or(`email.ilike.${normalizedEmail},id.eq.${exchange.user.id}`)
+            .maybeSingle();
 
         if (admin) {
-            console.log(`[Auth] Admin authorized: ${normalizedEmail}`);
+            console.log(`[Auth] Admin authorized: ${normalizedEmail} (UID: ${exchange.user.id})`);
             return NextResponse.redirect(`${requestUrl.origin}/admin`);
         }
 
@@ -54,11 +54,11 @@ export async function GET(request: Request) {
         const { data: leader } = await supabaseAdmin
             .from('leaders')
             .select('id')
-            .ilike('email', normalizedEmail)
+            .or(`email.ilike.${normalizedEmail},id.eq.${exchange.user.id}`)
             .maybeSingle();
 
         if (leader) {
-            console.log(`[Auth] Leader authorized: ${normalizedEmail}`);
+            console.log(`[Auth] Leader authorized: ${normalizedEmail} (UID: ${exchange.user.id})`);
             return NextResponse.redirect(`${requestUrl.origin}/`);
         }
 
