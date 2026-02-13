@@ -49,12 +49,9 @@ export default function Dashboard() {
 
       <main className="max-w-7xl mx-auto">
         <header className="mb-8 md:mb-12 mt-6 md:mt-8 px-2 md:px-0">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight uppercase">
-            Hello, <span className="text-accent-pink italic">{teamName || (userEmail ? userEmail.split('@')[0] : 'Leader')}</span>
+          <h1 className="text-3xl md:text-5xl font-light tracking-wide text-slate-300">
+            Hello, <span className="text-accent-pink font-bold italic drop-shadow-[0_0_15px_rgba(200,90,110,0.3)]">{teamName || (userEmail ? userEmail.split('@')[0] : 'Leader')}</span>
           </h1>
-          <p className="text-[10px] md:text-xs font-black uppercase tracking-[0.3em] text-slate-500 mt-2">
-            Operational status: <span className="text-emerald-500">Active Protocol</span>
-          </p>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-stretch px-2 md:px-0">
