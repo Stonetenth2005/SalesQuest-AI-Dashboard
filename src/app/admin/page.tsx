@@ -43,7 +43,7 @@ export default function AdminDashboard() {
                 const { data: admin } = await supabase
                     .from('admins')
                     .select('email')
-                    .ilike('email', session.user.email || '')
+                    .ilike('email', (session.user.email || '').trim())
                     .maybeSingle();
 
                 if (!admin) {
