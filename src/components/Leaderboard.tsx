@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useDeal } from "@/context/DealContext";
 import { useEffect, useState } from "react";
 
-export function Leaderboard() {
+export function Leaderboard({ ignoreVisibility = false }: { ignoreVisibility?: boolean }) {
     const { leaderId } = useDeal();
     const [leaders, setLeaders] = useState<any[]>([]);
     const [isVisible, setIsVisible] = useState(false);
@@ -25,7 +25,7 @@ export function Leaderboard() {
 
                 const val = Array.isArray(settings) ? settings[0]?.value : null;
                 const visible = val === true || val === "true";
-                setIsVisible(visible);
+                setIsVisible(visible || ignoreVisibility);
 
                 // 2. Fetch Rankings
                 const res = await fetch('/api/leaderboard?limit=5');

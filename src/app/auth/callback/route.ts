@@ -62,6 +62,18 @@ export async function GET(request: Request) {
             return NextResponse.redirect(`${requestUrl.origin}/`);
         }
 
+        // 5. Spectator Check
+        const { data: spectator } = await supabaseAdmin
+            .from('spectators')
+            .select('email')
+            .ilike('email', normalizedEmail)
+            .maybeSingle();
+
+        if (spectator) {
+            console.log(`[Auth] Spectator authorized: ${normalizedEmail} (UID: ${exchange.user.id})`);
+            return NextResponse.redirect(`${requestUrl.origin}/spectator`);
+        }
+
         // 5. Unauthorized
         console.warn(`[Auth] Unauthorized access attempt: ${normalizedEmail}`);
         await supabase.auth.signOut();
