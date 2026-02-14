@@ -25,11 +25,11 @@ export async function POST() {
         // 2. Toggle leaderboard_visible to true in system_settings
         const { error: settingsError } = await supabaseAdmin
             .from('system_settings')
-            .update({
+            .upsert({
+                key: 'leaderboard_visible',
                 value: true,
                 updated_at: new Date().toISOString()
-            })
-            .eq('key', 'leaderboard_visible');
+            }, { onConflict: 'key' });
 
         if (settingsError) throw settingsError;
 
