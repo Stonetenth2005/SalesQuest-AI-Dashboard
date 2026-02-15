@@ -1,13 +1,21 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import { processScreenshot } from '@/utils/ocr';
+import { requireLeader, isErrorResponse } from '@/utils/auth';
 
 export async function POST(request: Request) {
+    // Require leader authentication
+    const authResult = await requireLeader();
+    if (isErrorResponse(authResult)) return authResult;
+
+    // Use the authenticated leader's ID instead of trusting the request
+    const authenticatedLeaderId = authResult.leaderId;
+
     try {
         const body = await request.json();
-        const { leader_id, payment_type, items, screenshots } = body;
+        const { payment_type, items, screenshots } = body;
 
-        if (!leader_id || !payment_type || !items || !Array.isArray(items)) {
+        if (!payment_type || !items || !Array.isArray(items)) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
@@ -22,7 +30,7 @@ export async function POST(request: Request) {
         const { data: submission, error: submissionError } = await supabaseAdmin
             .from('submissions')
             .insert({
-                leader_id,
+                leader_id: authenticatedLeaderId,
                 payment_type,
                 claimed_amount,
                 status: 'pending'

@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAdmin, isErrorResponse } from '@/utils/auth';
 
 export async function GET() {
+    // Require admin authentication
+    const authResult = await requireAdmin();
+    if (isErrorResponse(authResult)) return authResult;
+
     try {
         // 1. Total Teams
         const { count: teamCount, error: teamsError } = await supabaseAdmin

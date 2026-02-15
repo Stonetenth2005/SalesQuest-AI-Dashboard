@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireLeader, isErrorResponse } from '@/utils/auth';
 
 export async function GET(request: Request) {
+    // Require leader authentication
+    const authResult = await requireLeader();
+    if (isErrorResponse(authResult)) return authResult;
+
+    // Use the authenticated leader's ID - ignore any query parameter
+    const authenticatedLeaderId = authResult.leaderId;
+
     try {
-        const { searchParams } = new URL(request.url);
-        const leader_id = searchParams.get('leader_id');
-
-        if (!leader_id) {
-            return NextResponse.json({ error: 'Missing leader_id' }, { status: 400 });
-        }
-
         const { data, error } = await supabaseAdmin
             .from('deals')
             .select(`
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
                     cost
                 )
             `)
-            .eq('leader_id', leader_id)
+            .eq('leader_id', authenticatedLeaderId)
             .single();
 
         if (error) {

@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAdmin, isErrorResponse } from '@/utils/auth';
 
 export async function GET() {
+    const authResult = await requireAdmin();
+    if (isErrorResponse(authResult)) return authResult;
+
     try {
         const { data: leaders, error: leadersError } = await supabaseAdmin
             .from('leaders')

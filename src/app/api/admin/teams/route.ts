@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAuth, requireAdmin } from '@/utils/auth';
 
 export async function GET() {
+    // Require authentication
+    const authResult = await requireAuth();
+    if (authResult instanceof NextResponse) return authResult;
+
     try {
+
         // 1. Fetch Leaders
         const { data: leaders, error: leadersError } = await supabaseAdmin
             .from('leaders')
@@ -47,6 +53,10 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+    // Require admin authentication
+    const authResult = await requireAdmin();
+    if (authResult instanceof NextResponse) return authResult;
+
     try {
         const { id, status } = await request.json();
 

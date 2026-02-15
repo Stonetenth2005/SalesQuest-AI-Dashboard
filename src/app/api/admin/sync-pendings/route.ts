@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
 import { processScreenshot } from '@/utils/ocr';
+import { requireAdmin, isErrorResponse } from '@/utils/auth';
 
 export async function GET() {
+    // Require admin authentication
+    const authResult = await requireAdmin();
+    if (isErrorResponse(authResult)) return authResult;
+
     try {
         // 1. Fetch all pending submissions
         const { data: pendings, error } = await supabaseAdmin

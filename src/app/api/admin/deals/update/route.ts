@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAdmin, isErrorResponse } from '@/utils/auth';
 
 export async function POST(request: Request) {
+    // Require admin authentication
+    const authResult = await requireAdmin();
+    if (isErrorResponse(authResult)) return authResult;
+
     try {
         const body = await request.json();
         const { leader_id, products } = body;

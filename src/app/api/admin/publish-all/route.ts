@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAdmin, isErrorResponse } from '@/utils/auth';
 
 export async function POST() {
+    // Require admin authentication
+    const authResult = await requireAdmin();
+    if (isErrorResponse(authResult)) return authResult;
+
     try {
         // 0. Irreversibility Check: If already live, prevent re-execution
         const { data: currentSettings } = await supabaseAdmin

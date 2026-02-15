@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/utils/supabase/admin';
+import { requireAdmin, isErrorResponse } from '@/utils/auth';
 
 export async function POST(request: Request) {
+    // Require admin authentication
+    const authResult = await requireAdmin();
+    if (isErrorResponse(authResult)) return authResult;
+
+    // Use the authenticated admin's ID instead of trusting the request
+    const authenticatedAdminId = authResult.adminId;
+
     try {
         const body = await request.json();
-        const { admin_id, submission_id, action, comment } = body;
+        const { submission_id, action, comment } = body;
 
-        if (!admin_id || !submission_id || !action) {
+        if (!submission_id || !action) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
         }
 
@@ -37,7 +45,7 @@ export async function POST(request: Request) {
 
         // 1. Update submission status
         // Note: For dev/demo, we skip setting reviewed_by if it's the mock ID to avoid FK errors
-        const isMockAdmin = admin_id === "77777777-7777-7777-7777-777777777777";
+        const isMockAdmin = authenticatedAdminId === "77777777-7777-7777-7777-777777777777";
 
         const updateData: any = {
             status: newStatus,
@@ -46,7 +54,7 @@ export async function POST(request: Request) {
         };
 
         if (!isMockAdmin) {
-            updateData.reviewed_by = admin_id;
+            updateData.reviewed_by = authenticatedAdminId;
         }
 
         const { data: updatedSubmission, error: updateError } = await supabaseAdmin
@@ -65,7 +73,7 @@ export async function POST(request: Request) {
         const { error: auditError } = await supabaseAdmin
             .from('audit_logs')
             .insert({
-                admin_id: isMockAdmin ? null : admin_id,
+                admin_id: isMockAdmin ? null : authenticatedAdminId,
                 action: `submission_${action}`,
                 target_type: 'submission',
                 target_id: submission_id
