@@ -22,8 +22,8 @@ export async function processScreenshot(submissionId: string, imageUrl: string, 
 
         if (exactDuplicate) {
             await supabaseAdmin.from('submissions').update({
-                status: 'rejected',
-                admin_comment: `AUTO-REJECTED: FRAUD DETECTED. Exact file duplicate of #${exactDuplicate.submission_id.slice(0, 8)}.`
+                status: 'flagged',
+                admin_comment: `System Flag: Potential Duplicate (Hash Match) of #${exactDuplicate.submission_id.slice(0, 8)}. Please Review.`
             }).eq('id', submissionId);
 
             // Log Fraud Incident
