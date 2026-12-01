@@ -75,6 +75,27 @@ export function extractAmounts(text: string): number[] {
     return out;
 }
 
+const CURRENCY_TOKEN = /^(?:₹|rs\.?|inr|r5\.?)$/i;
+const CURRENCY_MARKED = /₹|^(?:rs\.?|inr|r5\.?)\d|\/-$/i;
+
+/**
+ * The amount the receipt itself shows: the first positive number carrying a currency
+ * marker ("₹ 2,340", "Rs.1500", "INR 1500", "1500/-"). Bare numbers such as UTR/ref ids
+ * and dates are ignored. Returns null when no such amount is found.
+ */
+export function findReceiptAmount(text: string): number | null {
+    let prevIsCurrency = false;
+    for (const token of text.replace(/₹/g, ' ₹').split(/\s+/)) {
+        if (!token) continue;
+        const value = parseAmountToken(token);
+        if (value !== null && value > 0 && (prevIsCurrency || CURRENCY_MARKED.test(token))) {
+            return value;
+        }
+        prevIsCurrency = CURRENCY_TOKEN.test(token.replace(/[:]+$/, ''));
+    }
+    return null;
+}
+
 export function findDigitalHints(text: string): string[] {
     const normalized = normalizeText(text);
     return DIGITAL_HINTS.filter((hint) => new RegExp(`\\b${hint}\\b`).test(normalized));
@@ -91,6 +112,7 @@ export function analyzeReceipt(text: string, claimedAmount: number): ReceiptAnal
     return {
         amounts,
         amountMatched: amounts.some((a) => amountsEqual(a, claimedAmount)),
+        detectedAmount: findReceiptAmount(text),
         looksDigital: digitalHints.length > 0,
         digitalHints,
     };

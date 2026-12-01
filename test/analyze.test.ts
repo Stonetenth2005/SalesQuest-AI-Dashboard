@@ -63,7 +63,18 @@ describe('analyzeReceipt + decide', () => {
 
     it('flags when the amount differs', () => {
         const d = decide(analyzeReceipt(phonePe, 2400), 2400, 'digital');
-        expect(d).toMatchObject({ status: 'flagged', reason: 'amount_not_found', ocrAmount: 0 });
+        expect(d).toMatchObject({ status: 'flagged', ocrAmount: 2340 });
+    });
+
+    it('reports ocrAmount 0 when no amount is identified', () => {
+        const d = decide(analyzeReceipt('a photo of a cat', 500), 500, 'digital');
+        expect(d.ocrAmount).toBe(0);
+    });
+
+    it('detects the currency-marked amount, not ref ids', () => {
+        expect(analyzeReceipt('UTR 123456789012 Paid Rs.1,500', 1).detectedAmount).toBe(1500);
+        expect(analyzeReceipt('Ref 998877 amount 750/-', 1).detectedAmount).toBe(750);
+        expect(analyzeReceipt('Ref 998877 amount 750', 1).detectedAmount).toBeNull();
     });
 
     it('does not approve on a partial number (234 inside 2,340)', () => {
@@ -73,6 +84,34 @@ describe('analyzeReceipt + decide', () => {
     it('flags a non-receipt image for a digital claim', () => {
         const d = decide(analyzeReceipt('a photo of a cat', 500), 500, 'digital');
         expect(d.reason).toBe('payment_type_mismatch');
+    });
+
+    it('explains an overclaim with both amounts', () => {
+        const d = decide(analyzeReceipt(phonePe, 2400), 2400, 'digital');
+        expect(d.reason).toBe('amount_overclaimed');
+        expect(d.comment).toContain('Claimed ₹2,400, proof shows ₹2,340 (₹60 more than paid)');
+    });
+
+    it('explains an underclaim', () => {
+        const d = decide(analyzeReceipt(phonePe, 2000), 2000, 'digital');
+        expect(d.reason).toBe('amount_underclaimed');
+        expect(d.ocrAmount).toBe(2340);
+    });
+
+    it('calls out a likely typo (extra zero / swapped digits)', () => {
+        expect(decide(analyzeReceipt(phonePe, 23400), 23400, 'digital').reason).toBe('amount_typo');
+        expect(decide(analyzeReceipt(phonePe, 2430), 2430, 'digital').reason).toBe('amount_typo');
+    });
+
+    it('says when no amount could be read at all', () => {
+        const d = decide(analyzeReceipt('Payment successful', 500), 500, 'digital');
+        expect(d).toMatchObject({ reason: 'no_amount_in_proof', ocrAmount: 0 });
+    });
+
+    it('lists the numbers read when none is a marked amount', () => {
+        const d = decide(analyzeReceipt('Paid ref 4471 to store', 500), 500, 'digital');
+        expect(d.reason).toBe('amount_not_found');
+        expect(d.comment).toContain('numbers read: ₹4,471');
     });
 
     it('flags zero or invalid claimed amounts', () => {
