@@ -1,0 +1,32 @@
+{
+  "name": "@salesquest/ocr-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Payment-receipt OCR verification engine for SalesQuest (UPI / GPay / PhonePe / Paytm screenshots).",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "try": "tsx scripts/try.ts"
+  },
+  "dependencies": {
+    "tesseract.js": "^7.0.0"
+  },
+  "peerDependencies": {
+    "@supabase/supabase-js": "^2.45.0"
+  },
+  "peerDependenciesMeta": {
+    "@supabase/supabase-js": { "optional": true }
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "@types/node": "^20",
+    "tsx": "^4.19.2",
+    "typescript": "^5",
+    "vitest": "3.2.4"
+  }
+}
